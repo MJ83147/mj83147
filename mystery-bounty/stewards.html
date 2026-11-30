@@ -229,6 +229,30 @@
       .sidetab { flex: 1; padding: 8px 10px; font-size: 13px; }
     }
 
+    /* practice tables: blue, so it is clearly apart from the real tables */
+    .practice { --pblue: #6fb3e8; background: linear-gradient(180deg, #17283a, #131f2c); border: 1px solid #3d6a91; border-radius: 14px; }
+    .practice.hidden { display: none; }
+    .prhd { display: flex; align-items: center; gap: 10px; padding: 12px 16px; flex-wrap: wrap; }
+    .prhd h2 { font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--pblue); cursor: pointer; user-select: none; display: flex; align-items: center; gap: 8px; }
+    .prhd h2 .chev { transition: transform .2s; color: var(--pblue); }
+    .practice.closed .prhd h2 .chev { transform: rotate(-90deg); }
+    .prhd .prsub { font-size: 12px; color: #9fb6c9; flex: 1; min-width: 200px; }
+    .practice.closed .prbody { display: none; }
+    .practice .btn.ghost { background: #1d3550; border-color: #3d6a91; }
+    .prbody { padding: 0 16px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+    .practice .tcard { background: #0f1a25; border-color: #2e4f6d; }
+    .practice .tsec { border-top-color: #2e4f6d; }
+    .practice .input { background: #0b141d; border-color: #2e4f6d; }
+    .prstep { font-size: 13px; color: #c9d8e4; margin-bottom: 8px; }
+    .prstep b { color: var(--pblue); }
+    .prtag { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; padding: 3px 8px; border-radius: 999px; background: #1d3550; color: var(--pblue); white-space: nowrap; }
+    .prids { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+    .prids span.muted { font-size: 12px; }
+    .prok { font-size: 13px; margin-top: 6px; min-height: 20px; }
+    .prok.ok { color: var(--green); }
+    .prok.bad { color: var(--red); }
+    @media (max-width: 520px) { .prbody { grid-template-columns: 1fr; } }
+
     footer { margin-top: 36px; color: var(--dim); font-size: 12px; text-align: center; }
     .app.hidden { display: none; }
   </style>
@@ -256,6 +280,7 @@
       <span class="sp"></span>
       <span class="whoami">Signed in as <b id="whoName">—</b> <span id="whoRole" class="pill na"></span></span>
       <button class="navlink btn" id="howtoBtn">How to steward</button>
+      <button class="navlink btn" id="practiceShow" hidden>Practice tables</button>
       <a class="navlink btn" href="index.html">Public board</a>
       <button class="navlink" id="signout">Sign out</button>
     </div>
@@ -308,6 +333,17 @@
     </div>
 
     <div class="layout">
+      <!-- practice tables: two sample tables that never touch the server -->
+      <section class="practice" id="practice">
+        <div class="prhd">
+          <h2 id="practiceToggle"><span class="chev">▾</span>Practice tables</h2>
+          <span class="prsub">Try the steps on two sample tables before your first real one. Nothing you do here goes to the public board.</span>
+          <button class="btn ghost sm" id="practiceReset">Start again</button>
+          <button class="btn ghost sm" id="practiceHide">Hide</button>
+        </div>
+        <div class="prbody" id="practiceBody"></div>
+      </section>
+
       <!-- steward tools, kept apart from the tables, at the top -->
       <aside class="side" id="side">
         <div class="sidetabs" role="tablist">
@@ -373,7 +409,7 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
     function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
     function num(s, k, d) { var v = Number(s && s[k]); return isFinite(v) ? v : d; }
-    function nameOf(id) { var p = (state && state.players || []).find(function (x) { return x.tornId === id; }); return p ? p.name : ('#' + id); }
+    function nameOf(id) { if (PRACTICE_NAMES[id]) return PRACTICE_NAMES[id]; var p = (state && state.players || []).find(function (x) { return x.tornId === id; }); return p ? p.name : ('#' + id); }
 
     /* TCT (UTC) hour -> local time label like "3:00 PM" */
     function localLabelFor(utcHour) {
@@ -641,7 +677,14 @@
       // One submit records every knockout AND the finishing order at once. Envelope
       // amounts stay sealed; the replay animation reveals them at the end. Two
       // players can share a position — nothing forces a strict order on the losers.
-      if (t.bountiesLive && t.status === 'live' && seats.length) {
+      if (t.bountiesLive && t.status === 'live' && seats.length) h += gridSection(t, seats);
+
+      h += '</div>';
+      return h;
+    }
+
+    function gridSection(t, seats) {
+        var h = '';
         var advN = (t.stage === 'final' || t.stage === 'day1') ? 1 : num(state.settings, 'day2_advance', 3);
         // which places drop to the money table: the same settings the server uses (Day 2 only)
         var toMoney = (t.stage !== 'day2' || state.settings.money_table_enabled === '0') ? 0 : num(state.settings, 'day2_to_money', 2);
@@ -670,10 +713,7 @@
           }).join('') +
           '<div class="rowbtns"><button class="btn sm grid-submit" data-table="' + esc(t.id) + '">Submit result</button></div>' +
           '</div>';
-      }
-
-      h += '</div>';
-      return h;
+        return h;
     }
 
     function wireTables() {
@@ -699,7 +739,7 @@
       // result pick order (Rebuy / Money)
       Array.prototype.forEach.call(document.querySelectorAll('.result-sec'), function (sec) { wireResult(sec); });
       // bounty-table result grid (Day 1 / Day 2 / Final)
-      Array.prototype.forEach.call(document.querySelectorAll('.grid-sec'), function (sec) { wireGrid(sec); });
+      Array.prototype.forEach.call(document.querySelectorAll('#stages .grid-sec'), function (sec) { wireGrid(sec); });
     }
 
     function wireResult(sec) {
@@ -741,7 +781,9 @@
       refresh();
     }
 
-    function wireGrid(sec) {
+    // onPractice: when set, the grid belongs to the practice table and the checked
+    // entries go to onPractice instead of the server
+    function wireGrid(sec, onPractice) {
       var tableId = sec.getAttribute('data-table');
       var submit = sec.querySelector('.grid-submit');
       var rows = Array.prototype.slice.call(sec.querySelectorAll('.gridrow'));
@@ -832,6 +874,11 @@
         if (survivors.length !== 1) { toastErr('Exactly one player wins the table — mark who knocked out everyone else, or “did not play” for no-shows (' + survivors.length + ' left blank).'); return; }
         var elimNoPos = entries.filter(function (e) { return typeof e.by === 'number' && !e.position; });
         if (elimNoPos.length) { toastErr('Every knocked-out player needs a position (' + elimNoPos.length + ' missing).'); return; }
+        if (onPractice) {
+          if (!window.confirm('Submit the result for this practice table? Nothing is sent to the live board.')) return;
+          onPractice(entries);
+          return;
+        }
         if (!window.confirm('Submit the result for this table? This records the finishing order and every knockout.')) return;
         submit.disabled = true; submit.textContent = 'Submitting…';
         apiPost('/table/finish', { tableId: tableId, entries: entries })
@@ -888,6 +935,125 @@
         });
       });
     }
+
+    /* ---------- practice tables ---------- */
+    // Made-up players. Nothing here is sent to the server: the result builds a
+    // practice reveal link that carries its own data in the address.
+    var PRACTICE_A = [
+      { tornId: 9900101, name: 'Ace_Practice' }, { tornId: 9900102, name: 'Bluff_Practice' },
+      { tornId: 9900103, name: 'Chip_Practice' }, { tornId: 9900104, name: 'Dealer_Practice' },
+      { tornId: 9900105, name: 'Flop_Practice' }, { tornId: 9900106, name: 'River_Practice' }
+    ];
+    var PRACTICE_B = [
+      { tornId: 9900201, name: 'Maverick' }, { tornId: 9900202, name: 'Viper' },
+      { tornId: 9900203, name: 'Duchess' }, { tornId: 9900204, name: 'Ghost' },
+      { tornId: 9900205, name: 'Rook' }, { tornId: 9900206, name: 'Saint' }
+    ];
+    var PRACTICE_NAMES = {};
+    PRACTICE_A.concat(PRACTICE_B).forEach(function (p) { PRACTICE_NAMES[p.tornId] = p.name; });
+    // sample envelope amounts in millions, opened in knockout order
+    var PRACTICE_ENVELOPES = [6, 14, 4, 25, 9];
+    var PR_KEY = 'mb_practice';   // '', 'closed' or 'hidden'
+
+    function practiceSeats(list) { return list.map(function (p, i) { return { tornId: p.tornId, seatNo: i + 1 }; }); }
+
+    function renderPractice() {
+      var body = document.getElementById('practiceBody');
+      var idsText = PRACTICE_A.map(function (p) { return p.tornId; }).join(',');
+      var a = '<div class="tcard" id="prA">' +
+        '<div class="th"><div class="tt">Practice 1 · Set up a table</div><span class="prtag">practice</span></div>' +
+        '<div class="ts">Day 1 · 6-max · bounties live</div>' +
+        '<div class="tsec"><p class="prstep"><b>Step 1.</b> Click <b>Copy Torn IDs</b>. On a real table you paste these into the Torn poker tournament settings so only these players can join.</p>' +
+        '<div class="prids">' + PRACTICE_A.map(function (p) { return '<span>' + esc(p.name) + ' <span class="muted">#' + p.tornId + '</span></span>'; }).join('') + '</div>' +
+        '<div class="rowbtns"><button class="btn ghost sm" id="prCopy">Copy Torn IDs</button></div></div>' +
+        '<div class="tsec"><p class="prstep"><b>Step 2.</b> Paste the IDs into the box below. This stands in for the Torn settings, so do not paste these practice IDs into Torn.</p>' +
+        '<input class="input" id="prPaste" placeholder="Paste the Torn IDs here" autocomplete="off">' +
+        '<div class="prok" id="prPasteOk"></div></div>' +
+        '</div>';
+      var tB = { id: 'practice-b', label: 'Practice 2 · Enter a result', stage: 'day1', status: 'live', bountiesLive: true, seatSize: 6, seats: practiceSeats(PRACTICE_B) };
+      var b = '<div class="tcard" id="prB">' +
+        '<div class="th"><div class="tt">' + esc(tB.label) + '</div><span class="prtag">practice</span></div>' +
+        '<div class="ts">Day 1 · 6-max · bounties live</div>' +
+        '<div class="tsec"><p class="prstep" style="margin:0">Make up a game: for each player, pick who knocked them out, in the order they went out. Leave only the winner blank, then click <b>Submit result</b> to get the reveal link.</p></div>' +
+        '<div id="prGrid">' + gridSection(tB, tB.seats) + '</div>' +
+        '<div id="prDone"></div>' +
+        '</div>';
+      body.innerHTML = a + b;
+
+      document.getElementById('prCopy').addEventListener('click', function () { copyText(idsText, this); });
+      document.getElementById('prPaste').addEventListener('input', function () {
+        var ok = document.getElementById('prPasteOk');
+        var got = this.value.replace(/\s+/g, '');
+        if (!got) { ok.className = 'prok'; ok.textContent = ''; return; }
+        if (got === idsText) { ok.className = 'prok ok'; ok.textContent = '✓ All 6 IDs match. On a real table, that is the setup done.'; }
+        else { ok.className = 'prok bad'; ok.textContent = 'These do not match the 6 IDs. Click Copy Torn IDs and paste again.'; }
+      });
+      wireGrid(document.querySelector('#prGrid .grid-sec'), practiceFinished);
+    }
+
+    function practiceFinished(entries) {
+      var winner = entries.filter(function (e) { return e.by === null; })[0];
+      var outs = entries.filter(function (e) { return typeof e.by === 'number'; })
+        .sort(function (x, y) { return y.position - x.position; });   // last place goes out first
+      var events = outs.map(function (e, i) {
+        var amt = PRACTICE_ENVELOPES[i % PRACTICE_ENVELOPES.length];
+        var by = [e.by].concat(e.splitWith || []);
+        var share = Math.round(amt / by.length * 10) / 10;
+        return { out: e.tornId, by: e.by, amount: amt, shares: by.map(function (k) { return { by: k, amount: share }; }) };
+      });
+      var places = [{ tornId: winner.tornId, place: 1, advancedTo: 'day2' }].concat(
+        entries.filter(function (e) { return e.by !== null; }).map(function (e) { return { tornId: e.tornId, place: e.position || 0 }; }));
+      var data = {
+        label: 'Day 1 sample table',
+        players: PRACTICE_B.map(function (p) { return { id: p.tornId, name: p.name }; }),
+        events: events, places: places
+      };
+      var link = location.origin + '/mystery-bounty/bounty-animation.html?practice=' +
+        encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))));
+      var placed = places.slice().sort(function (x, y) { return (x.place || 99) - (y.place || 99); });
+      document.getElementById('prGrid').hidden = true;
+      document.getElementById('prDone').innerHTML =
+        '<div class="tsec"><h4>Recorded result (practice)</h4><div class="placedlist">' +
+        placed.map(function (pl) {
+          return '<div class="placedrow p' + pl.place + '"><span class="pl">' + (pl.place ? ordinal(pl.place) : '–') + '</span><span>' + esc(nameOf(pl.tornId)) +
+            (pl.advancedTo ? ' <span class="muted">→ day2</span>' : '') + '</span></div>';
+        }).join('') + '</div></div>' +
+        '<div class="tsec"><h4>Bounty reveal link</h4>' +
+        '<div class="ts" style="margin-bottom:8px">On a real table you send this link to the players. Open it to watch the envelopes from your practice game. The amounts are samples.</div>' +
+        '<input class="input reveal-url" readonly value="' + esc(link) + '">' +
+        '<div class="rowbtns"><button class="btn sm" id="prLinkCopy">Copy link</button>' +
+        '<a class="btn ghost sm" href="' + esc(link) + '" target="_blank" rel="noopener">Open</a>' +
+        '<button class="btn ghost sm" id="prAgain">Try again</button></div></div>';
+      document.querySelector('#prDone .reveal-url').addEventListener('focus', function () { this.select(); });
+      document.getElementById('prLinkCopy').addEventListener('click', function () { copyText(link, this); });
+      document.getElementById('prAgain').addEventListener('click', renderPractice);
+      toast('Practice table finished. Copy or open the <b>bounty reveal link</b> under it.', 'win', 5000);
+    }
+
+    function applyPracticeView() {
+      var v = localStorage.getItem(PR_KEY) || '';
+      document.getElementById('practice').classList.toggle('hidden', v === 'hidden');
+      document.getElementById('practice').classList.toggle('closed', v === 'closed');
+      document.getElementById('practiceShow').hidden = v !== 'hidden';
+    }
+    document.getElementById('practiceToggle').addEventListener('click', function () {
+      localStorage.setItem(PR_KEY, document.getElementById('practice').classList.contains('closed') ? '' : 'closed');
+      applyPracticeView();
+    });
+    document.getElementById('practiceHide').addEventListener('click', function () {
+      localStorage.setItem(PR_KEY, 'hidden'); applyPracticeView();
+      toast('Practice tables hidden. Click <b>Practice tables</b> at the top to bring them back.');
+    });
+    document.getElementById('practiceShow').addEventListener('click', function () {
+      localStorage.setItem(PR_KEY, ''); applyPracticeView();
+      document.getElementById('practice').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    document.getElementById('practiceReset').addEventListener('click', function () {
+      renderPractice();
+      if (localStorage.getItem(PR_KEY) === 'closed') { localStorage.setItem(PR_KEY, ''); applyPracticeView(); }
+    });
+    applyPracticeView();
+    renderPractice();
 
     /* ---------- misc ---------- */
     function togglePanel(id) { var el = document.getElementById(id); if (el) el.classList.toggle('closed'); }
