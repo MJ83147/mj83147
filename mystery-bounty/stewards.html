@@ -251,6 +251,14 @@
     .prok { font-size: 13px; margin-top: 6px; min-height: 20px; }
     .prok.ok { color: var(--green); }
     .prok.bad { color: var(--red); }
+    .prfacts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; align-items: center; }
+    .prfacts .k { color: #9fb6c9; }
+    .prtorn { background: #0b141d; border: 1px dashed #3d6a91; border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+    .prtorn label { display: grid; gap: 4px; font-size: 12px; color: #9fb6c9; }
+    .prtorn .prok { margin-top: 0; min-height: 0; font-size: 12px; }
+    .g-splitbtn { grid-column: 2; justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--dim); cursor: pointer; text-decoration: underline; }
+    .gridrow .g-split { grid-column: 2; }
+    .gridrow [hidden] { display: none !important; }
     @media (max-width: 520px) { .prbody { grid-template-columns: 1fr; } }
 
     footer { margin-top: 36px; color: var(--dim); font-size: 12px; text-align: center; }
@@ -298,7 +306,7 @@
           <h3>Before play</h3>
           <ul>
             <li><b>Set your availability.</b> In the <b>My availability</b> tab, tap the hours (TCT) you can host. Admins assign tables from these.</li>
-            <li><b>Set up your table in Torn.</b> Click <b>Copy Torn IDs</b> on your table and paste the IDs into the poker tournament settings. Use the table name shown here so players find it, and set the start time and max players.</li>
+            <li><b>Set up your table in Torn.</b> In the poker tournament settings, paste the table name from <b>Copy table name</b> so players find it. Type the start time as year-month-day and 24-hour TCT, for example 2026-12-12 18:00. Set max players to the table size, then paste the IDs from <b>Copy Torn IDs</b>.</li>
           </ul>
 
           <h3>During play</h3>
@@ -632,7 +640,7 @@
       var h = '<div class="tcard" data-table="' + esc(t.id) + '">';
       h += '<div class="th"><div class="tt">' + esc(t.label || t.id) + '</div>' +
         '<span class="stagebadge ' + statusCls + '">' + esc(t.status || '') + '</span></div>';
-      h += '<div class="ts">' + esc((t.timeslot ? t.timeslot + ' TCT · ' : '')) + (t.seatSize ? t.seatSize + '-max' : '') +
+      h += '<div class="ts">' + esc((t.timeslot ? String(t.timeslot).replace('T', ' ') + ' TCT · ' : '')) + (t.seatSize ? t.seatSize + '-max' : '') +
         (t.bountiesLive ? ' · bounties live' : '') + '</div>';
 
       // assign steward
@@ -642,7 +650,8 @@
         activeStewards.map(function (s) {
           return '<option value="' + s.tornId + '"' + (t.stewardId === s.tornId ? ' selected' : '') + '>' + esc(s.name) + '</option>';
         }).join('') + '</select>';
-      h += '<div class="rowbtns"><button class="btn ghost sm copyids" data-table="' + esc(t.id) + '">Copy Torn IDs</button></div>';
+      h += '<div class="rowbtns"><button class="btn ghost sm copyname" data-name="' + esc(t.label || t.id) + '">Copy table name</button>' +
+        '<button class="btn ghost sm copyids" data-table="' + esc(t.id) + '">Copy Torn IDs</button></div>';
       h += '</div>';
 
       // results
@@ -707,13 +716,13 @@
               .map(function (o) { return '<option value="' + o.tornId + '">' + esc(nameOf(o.tornId)) + '</option>'; }).join('');
             return '<div class="gridrow" data-id="' + s.tornId + '" style="' + rowStyle + '">' +
               '<span class="nm">' + esc(nameOf(s.tornId)) + '</span>' +
-              '<span class="g-bycell" style="display:flex;flex-direction:column;gap:4px">' +
-                '<select class="input g-by"><option value=""></option>' + opts + '<option value="dnp">— did not play —</option></select>' +
-                // equal hands: a second player shares this knockout and the envelope is split equally
-                '<select class="input g-split" hidden title="Two players knocked this player out with equal hands: the envelope is split equally"><option value="">no split</option>' +
-                  opts.replace(/>([^<]*)<\/option>/g, '>split with $1</option>') + '</select>' +
-              '</span>' +
+              '<select class="input g-by"><option value=""></option>' + opts + '<option value="dnp">— did not play —</option></select>' +
               '<input class="input g-pos" type="number" min="1" max="' + seats.length + '" inputmode="numeric">' +
+              // equal hands: a second player shares this knockout and the envelope is split equally.
+              // It sits on its own line under "knocked out by" so the row stays lined up.
+              '<button type="button" class="g-splitbtn" hidden>Split this knockout</button>' +
+              '<select class="input g-split" hidden title="Two players knocked this player out with equal hands: the envelope is split equally"><option value="">no split</option>' +
+                opts.replace(/>([^<]*)<\/option>/g, '>split with $1</option>') + '</select>' +
               '</div>';
           }).join('') +
           '<div class="rowbtns"><button class="btn sm grid-submit" data-table="' + esc(t.id) + '">Submit result</button></div>' +
@@ -740,6 +749,9 @@
           var ids = ((t && t.seats) || []).slice().sort(function (a, b) { return (a.seatNo || 0) - (b.seatNo || 0); }).map(function (s) { return s.tornId; }).join(',');
           copyText(ids, this);
         });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.copyname'), function (btn) {
+        btn.addEventListener('click', function () { copyText(this.getAttribute('data-name'), this); });
       });
       // bounty reveal link
       Array.prototype.forEach.call(document.querySelectorAll('.copylink'), function (btn) {
@@ -858,13 +870,22 @@
           else if (!isKO && at >= 0) koOrder.splice(at, 1);
           // the "split with" picker only shows for a real knockout, and never offers the eliminator
           var sp = r.querySelector('.g-split');
-          sp.hidden = !isKO;
+          var spBtn = r.querySelector('.g-splitbtn');
           if (!isKO || sp.value === this.value) sp.value = '';
+          sp.hidden = !isKO || !sp.value;
+          spBtn.hidden = !isKO || !sp.hidden;
           Array.prototype.forEach.call(sp.options, function (o) { o.hidden = !!o.value && o.value === this.value; }, this);
           recompute();
           checkKoConsistency();
         });
-        r.querySelector('.g-split').addEventListener('change', function () { checkKoConsistency(); });
+        r.querySelector('.g-splitbtn').addEventListener('click', function () {
+          this.hidden = true;
+          var sp = r.querySelector('.g-split'); sp.hidden = false; sp.focus();
+        });
+        r.querySelector('.g-split').addEventListener('change', function () {
+          if (!this.value) { this.hidden = true; r.querySelector('.g-splitbtn').hidden = false; }
+          checkKoConsistency();
+        });
         r.querySelector('.g-pos').addEventListener('input', function () { r.dataset.manual = this.value ? '1' : ''; });
       });
 
@@ -955,20 +976,17 @@
     /* ---------- practice tables ---------- */
     // Made-up players. Nothing here is sent to the server: the result builds a
     // practice reveal link that carries its own data in the address.
-    var PRACTICE_A = [
-      { tornId: 9900101, name: 'Ace_Practice' }, { tornId: 9900102, name: 'Bluff_Practice' },
-      { tornId: 9900103, name: 'Chip_Practice' }, { tornId: 9900104, name: 'Dealer_Practice' },
-      { tornId: 9900105, name: 'Flop_Practice' }, { tornId: 9900106, name: 'River_Practice' }
-    ];
     var PRACTICE_B = [
       { tornId: 9900201, name: 'Maverick' }, { tornId: 9900202, name: 'Viper' },
       { tornId: 9900203, name: 'Duchess' }, { tornId: 9900204, name: 'Ghost' },
       { tornId: 9900205, name: 'Rook' }, { tornId: 9900206, name: 'Saint' }
     ];
+    var PRACTICE_A = PRACTICE_B;   // both practice tables use the same players
     var PRACTICE_NAMES = {};
-    PRACTICE_A.concat(PRACTICE_B).forEach(function (p) { PRACTICE_NAMES[p.tornId] = p.name; });
+    PRACTICE_B.forEach(function (p) { PRACTICE_NAMES[p.tornId] = p.name; });
     // sample envelope amounts in millions, opened in knockout order
     var PRACTICE_ENVELOPES = [6, 14, 4, 25, 9];
+    var PRACTICE_SETUP = { name: 'MB Day 1 Table 1', start: '2026-12-12 18:00', max: 6 };
     var PR_KEY = 'mb_practice';   // '', 'closed' or 'hidden'
 
     function practiceSeats(list) { return list.map(function (p, i) { return { tornId: p.tornId, seatNo: i + 1 }; }); }
@@ -976,15 +994,25 @@
     function renderPractice() {
       var body = document.getElementById('practiceBody');
       var idsText = PRACTICE_A.map(function (p) { return p.tornId; }).join(',');
+      var su = PRACTICE_SETUP;
       var a = '<div class="tcard" id="prA">' +
         '<div class="th"><div class="tt">Practice 1 · Set up a table</div><span class="prtag">practice</span></div>' +
-        '<div class="ts">Day 1 · 6-max · bounties live</div>' +
-        '<div class="tsec"><p class="prstep"><b>Step 1.</b> Click <b>Copy Torn IDs</b>. On a real table you paste these into the Torn poker tournament settings so only these players can join.</p>' +
-        '<div class="prids">' + PRACTICE_A.map(function (p) { return '<span>' + esc(p.name) + ' <span class="muted">#' + p.tornId + '</span></span>'; }).join('') + '</div>' +
-        '<div class="rowbtns"><button class="btn ghost sm" id="prCopy">Copy Torn IDs</button></div></div>' +
-        '<div class="tsec"><p class="prstep"><b>Step 2.</b> Paste the IDs into the box below. This stands in for the Torn settings, so do not paste these practice IDs into Torn.</p>' +
-        '<input class="input" id="prPaste" placeholder="Paste the Torn IDs here" autocomplete="off">' +
-        '<div class="prok" id="prPasteOk"></div></div>' +
+        '<div class="ts">' + esc(su.start) + ' TCT · ' + su.max + '-max · bounties live</div>' +
+        '<div class="tsec"><h4>Your table</h4><div class="prfacts">' +
+          '<span class="k">Table name</span><span>' + esc(su.name) + '</span>' +
+          '<span class="k">Start</span><span>' + esc(su.start) + ' TCT</span>' +
+          '<span class="k">Max players</span><span>' + su.max + '</span>' +
+          '<span class="k">Players</span><span class="prids">' + PRACTICE_A.map(function (p) { return '<span>' + esc(p.name) + ' <span class="muted">#' + p.tornId + '</span></span>'; }).join('') + '</span>' +
+        '</div>' +
+        '<div class="rowbtns"><button class="btn ghost sm" id="prCopyName">Copy table name</button><button class="btn ghost sm" id="prCopy">Copy Torn IDs</button></div></div>' +
+        '<div class="tsec"><p class="prstep">Fill in the four Torn settings below with the details above. On a real table you do this in the Torn poker tournament settings. These boxes stand in for Torn, so do not put the practice details into Torn.</p>' +
+        '<div class="prtorn">' +
+          '<label><span><b>1. Table name.</b> Click <b>Copy table name</b> and paste it here.</span><input class="input" id="prName" autocomplete="off"><span class="prok" id="prNameOk"></span></label>' +
+          '<label><span><b>2. Start time.</b> Year-month-day, then the time in 24-hour TCT.</span><input class="input" id="prStart" placeholder="YYYY-MM-DD HH:MM" autocomplete="off"><span class="prok" id="prStartOk"></span></label>' +
+          '<label><span><b>3. Max players.</b> The table size.</span><input class="input" id="prMax" type="number" min="2" max="9" inputmode="numeric"><span class="prok" id="prMaxOk"></span></label>' +
+          '<label><span><b>4. Player IDs.</b> Click <b>Copy Torn IDs</b> and paste them here, so only these players can join.</span><input class="input" id="prPaste" autocomplete="off"><span class="prok" id="prPasteOk"></span></label>' +
+        '</div>' +
+        '<div class="prok" id="prAllOk"></div></div>' +
         '</div>';
       var tB = { id: 'practice-b', label: 'Practice 2 · Enter a result', stage: 'day1', status: 'live', bountiesLive: true, seatSize: 6, seats: practiceSeats(PRACTICE_B) };
       var b = '<div class="tcard" id="prB">' +
@@ -997,13 +1025,34 @@
       body.innerHTML = a + b;
 
       document.getElementById('prCopy').addEventListener('click', function () { copyText(idsText, this); });
-      document.getElementById('prPaste').addEventListener('input', function () {
-        var ok = document.getElementById('prPasteOk');
-        var got = this.value.replace(/\s+/g, '');
-        if (!got) { ok.className = 'prok'; ok.textContent = ''; return; }
-        if (got === idsText) { ok.className = 'prok ok'; ok.textContent = '✓ All 6 IDs match. On a real table, that is the setup done.'; }
-        else { ok.className = 'prok bad'; ok.textContent = 'These do not match the 6 IDs. Click Copy Torn IDs and paste again.'; }
-      });
+      document.getElementById('prCopyName').addEventListener('click', function () { copyText(su.name, this); });
+      // each check returns '' when the box is empty, true when right, or the hint to show
+      var checks = {
+        prName: function (v) { return !v.trim() ? '' : (v.trim() === su.name ? true : 'Not the table name. Click Copy table name and paste again.'); },
+        prStart: function (v) {
+          v = v.trim().replace(/\s+/g, ' ');
+          if (!v) return '';
+          if (v === su.start) return true;
+          if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v)) return 'Use year-month-day and 24-hour time, like ' + su.start + '.';
+          return 'Right format, wrong time. This table starts ' + su.start + ' TCT.';
+        },
+        prMax: function (v) { return !v.trim() ? '' : (Number(v) === su.max ? true : 'This is a ' + su.max + '-max table.'); },
+        prPaste: function (v) { v = v.replace(/\s+/g, ''); return !v ? '' : (v === idsText ? true : 'These do not match the ' + PRACTICE_A.length + ' IDs. Click Copy Torn IDs and paste again.'); }
+      };
+      function checkSetup() {
+        var all = true;
+        Object.keys(checks).forEach(function (id) {
+          var r = checks[id](document.getElementById(id).value);
+          var ok = document.getElementById(id + 'Ok');
+          ok.className = 'prok' + (r === true ? ' ok' : r ? ' bad' : '');
+          ok.textContent = r === true ? '✓' : (r || '');
+          if (r !== true) all = false;
+        });
+        var allOk = document.getElementById('prAllOk');
+        allOk.className = 'prok' + (all ? ' ok' : '');
+        allOk.textContent = all ? '✓ All four settings match. On a real table, that is the setup done.' : '';
+      }
+      Object.keys(checks).forEach(function (id) { document.getElementById(id).addEventListener('input', checkSetup); });
       wireGrid(document.querySelector('#prGrid .grid-sec'), practiceFinished);
     }
 
