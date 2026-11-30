@@ -257,7 +257,11 @@
     .prtorn label { display: grid; gap: 4px; font-size: 12px; color: #9fb6c9; }
     .prtorn .prok { margin-top: 0; min-height: 0; font-size: 12px; }
     .g-splitbtn { grid-column: 2; justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--dim); cursor: pointer; text-decoration: underline; }
-    .gridrow .g-split { grid-column: 2; }
+    .g-splitwrap { grid-column: 2; display: flex; gap: 8px; align-items: center; min-width: 0; }
+    .g-splitwrap .g-split { flex: 1; min-width: 0; }
+    .g-splitx { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--dim); cursor: pointer; text-decoration: underline; white-space: nowrap; }
+    .g-warn { border: 1px solid #5a3030; background: #241617; color: var(--red); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 8px 0; }
+    .g-warn b { color: #ffd2d2; }
     .gridrow [hidden] { display: none !important; }
     @media (max-width: 520px) { .prbody { grid-template-columns: 1fr; } }
 
@@ -704,11 +708,11 @@
         var toMoney = (t.stage !== 'day2' || state.settings.money_table_enabled === '0') ? 0 : num(state.settings, 'day2_to_money', 2);
         var drops = [];
         for (var di = 1; di <= toMoney; di++) drops.push(ordinal(advN + di));
-        var moneyNote = toMoney > 0 ? ('; ' + drops.join(' and ') + (toMoney === 1 ? ' takes' : ' take') + ' the money table') : '';
+        var moneyNote = toMoney > 0 ? (', and ' + drops.join(' and ') + ' go' + (toMoney === 1 ? 'es' : '') + ' to the money table') : '';
         var rowStyle = 'display:grid;grid-template-columns:1fr 1.1fr 64px;gap:8px;align-items:center;margin-bottom:6px';
         h += '<div class="tsec grid-sec" data-table="' + esc(t.id) + '"><h4>Result &amp; knockouts</h4>' +
-          '<div class="ts" style="margin-bottom:8px">Mark who knocked out each player. The table plays to one winner — leave only the winner’s “knocked out by” blank; everyone else is a knockout. ' +
-          (t.stage === 'final' ? 'The winner is the champion.' : t.stage === 'day1' ? 'The winner advances to Day 2.' : ('Top ' + advN + ' finishers advance' + moneyNote + '.')) +
+          '<div class="ts" style="margin-bottom:8px">Pick who knocked out each player, first out first. Leave the winner blank. ' +
+          (t.stage === 'final' ? 'The winner is the champion.' : t.stage === 'day1' ? 'The winner goes to Day 2.' : ('The top ' + advN + ' go to the Final' + moneyNote + '.')) +
           '</div>' +
           '<div style="' + rowStyle + '" class="muted"><span>Player</span><span>Knocked out by</span><span>Pos</span></div>' +
           seats.map(function (s) {
@@ -716,15 +720,16 @@
               .map(function (o) { return '<option value="' + o.tornId + '">' + esc(nameOf(o.tornId)) + '</option>'; }).join('');
             return '<div class="gridrow" data-id="' + s.tornId + '" style="' + rowStyle + '">' +
               '<span class="nm">' + esc(nameOf(s.tornId)) + '</span>' +
-              '<select class="input g-by"><option value=""></option>' + opts + '<option value="dnp">— did not play —</option></select>' +
+              '<select class="input g-by"><option value=""></option>' + opts + '<option value="dnp">Did not play</option></select>' +
               '<input class="input g-pos" type="number" min="1" max="' + seats.length + '" inputmode="numeric">' +
               // equal hands: a second player shares this knockout and the envelope is split equally.
               // It sits on its own line under "knocked out by" so the row stays lined up.
               '<button type="button" class="g-splitbtn" hidden>Split this knockout</button>' +
-              '<select class="input g-split" hidden title="Two players knocked this player out with equal hands: the envelope is split equally"><option value="">no split</option>' +
-                opts.replace(/>([^<]*)<\/option>/g, '>split with $1</option>') + '</select>' +
+              '<div class="g-splitwrap" hidden><select class="input g-split" title="The two players share the envelope equally"><option value="" disabled selected>Shared with…</option>' +
+                opts + '</select><button type="button" class="g-splitx">Remove split</button></div>' +
               '</div>';
           }).join('') +
+          '<div class="g-warn" hidden></div>' +
           '<div class="rowbtns"><button class="btn sm grid-submit" data-table="' + esc(t.id) + '">Submit result</button></div>' +
           '</div>';
         return h;
@@ -835,58 +840,90 @@
           pos.value = i >= 0 ? ((N - D) - i) : '';
         });
       }
-      // Flag impossible knockout chains: a player who is themselves knocked out
-      // can't then knock anyone out. koOrder is the bust order (first marked =
-      // busts first), so if knocker K busted before victim V, that's a mistake.
-      var lastWarnKey = '';
-      function checkKoConsistency() {
-        var idx = {};
-        koOrder.forEach(function (pid, i) { idx[pid] = i; });
+      // Flag impossible knockouts: a player can't knock out someone who finished
+      // above them, because they went out first. The warning stays on the table
+      // and Submit stays off until the steward fixes it.
+      var warnBox = sec.querySelector('.g-warn');
+      function rowOf(id) { return rows.filter(function (r) { return Number(r.getAttribute('data-id')) === id; })[0]; }
+      function posOf(id) { var r = rowOf(id); return r ? (Number(r.querySelector('.g-pos').value) || 0) : 0; }
+      function conflicts() {
         var bad = [];
         rows.forEach(function (r) {
           var vId = Number(r.getAttribute('data-id'));
           var k = Number(r.querySelector('.g-by').value) || 0;
           if (!k) return;
           var k2 = Number(r.querySelector('.g-split').value) || 0;
+          var pv = posOf(vId);
           [k].concat(k2 ? [k2] : []).forEach(function (kk) {
-            if (idx[kk] != null && idx[vId] != null && idx[kk] < idx[vId]) bad.push({ out: vId, by: kk });
+            var pk = posOf(kk);
+            if (pv && pk && pk > pv) bad.push({ out: vId, by: kk, pOut: pv, pBy: pk });
           });
         });
-        var key = bad.map(function (b) { return b.by + '>' + b.out; }).sort().join(',');
-        if (bad.length && key !== lastWarnKey) {
-          var b0 = bad[0];
-          toast('⚠ <b>' + esc(nameOf(b0.by)) + '</b> is marked knocked out but is also set as knocking out <b>' + esc(nameOf(b0.out)) +
-            '</b> afterwards. A knocked-out player can’t eliminate anyone — likely a mistake. Fix the "knocked out by" entries or set the positions manually.', 'err', 8000);
-        }
-        lastWarnKey = key;
+        return bad;
+      }
+      function checkKoConsistency() {
+        var bad = conflicts();
+        warnBox.hidden = !bad.length;
+        submit.disabled = !!bad.length;
+        if (!bad.length) { warnBox.innerHTML = ''; return; }
+        warnBox.innerHTML = bad.map(function (b) {
+          var k = '<b>' + esc(nameOf(b.by)) + '</b>', v = '<b>' + esc(nameOf(b.out)) + '</b>';
+          return k + ' finished ' + ordinal(b.pBy) + ' and ' + v + ' finished ' + ordinal(b.pOut) + '. ' +
+            k + ' went out first, so ' + k + ' can’t have knocked out ' + v + '.';
+        }).join('<br>') +
+          '<br>Change who knocked out ' + esc(nameOf(bad[0].out)) + ', or type the correct positions. You can submit once this is fixed.';
+      }
+
+      // A player marked "Did not play" can't knock anyone out, so their name
+      // leaves every other row's "knocked out by" and split lists.
+      function closeSplit(r) {
+        var sp = r.querySelector('.g-split');
+        sp.value = '';
+        r.querySelector('.g-splitwrap').hidden = true;
+        var by = r.querySelector('.g-by').value;
+        r.querySelector('.g-splitbtn').hidden = !(by && by !== 'dnp');
+      }
+      function setOpt(o, off) { o.hidden = off; o.disabled = off; }
+      function refreshOptions() {
+        var dnp = {};
+        rows.forEach(function (r) { if (r.querySelector('.g-by').value === 'dnp') dnp[r.getAttribute('data-id')] = true; });
+        var changed = false;
+        rows.forEach(function (r) {
+          var bySel = r.querySelector('.g-by');
+          Array.prototype.forEach.call(bySel.options, function (o) { if (o.value && o.value !== 'dnp') setOpt(o, !!dnp[o.value]); });
+          if (dnp[bySel.value]) { bySel.value = ''; changed = true; byChanged(r); }
+          var sp = r.querySelector('.g-split');
+          Array.prototype.forEach.call(sp.options, function (o) { if (o.value) setOpt(o, !!dnp[o.value] || o.value === bySel.value); });
+          if (sp.value && (dnp[sp.value] || sp.value === bySel.value)) closeSplit(r);
+        });
+        return changed;
+      }
+      function byChanged(r) {
+        var id = Number(r.getAttribute('data-id'));
+        var by = r.querySelector('.g-by').value;
+        var at = koOrder.indexOf(id);
+        var isKO = by && by !== 'dnp';   // a real knockout, not blank or "Did not play"
+        if (isKO && at < 0) koOrder.push(id);
+        else if (!isKO && at >= 0) koOrder.splice(at, 1);
+        if (!isKO) closeSplit(r);
+        else r.querySelector('.g-splitbtn').hidden = !r.querySelector('.g-splitwrap').hidden;
       }
 
       rows.forEach(function (r) {
-        var id = Number(r.getAttribute('data-id'));
         r.querySelector('.g-by').addEventListener('change', function () {
-          var at = koOrder.indexOf(id);
-          var isKO = this.value && this.value !== 'dnp';   // a real eliminator, not blank or "did not play"
-          if (isKO && at < 0) koOrder.push(id);
-          else if (!isKO && at >= 0) koOrder.splice(at, 1);
-          // the "split with" picker only shows for a real knockout, and never offers the eliminator
-          var sp = r.querySelector('.g-split');
-          var spBtn = r.querySelector('.g-splitbtn');
-          if (!isKO || sp.value === this.value) sp.value = '';
-          sp.hidden = !isKO || !sp.value;
-          spBtn.hidden = !isKO || !sp.hidden;
-          Array.prototype.forEach.call(sp.options, function (o) { o.hidden = !!o.value && o.value === this.value; }, this);
+          byChanged(r);
+          while (refreshOptions()) { /* clearing a row can change the list again */ }
           recompute();
           checkKoConsistency();
         });
         r.querySelector('.g-splitbtn').addEventListener('click', function () {
           this.hidden = true;
-          var sp = r.querySelector('.g-split'); sp.hidden = false; sp.focus();
+          r.querySelector('.g-splitwrap').hidden = false;
+          var sp = r.querySelector('.g-split'); sp.value = ''; sp.focus();
         });
-        r.querySelector('.g-split').addEventListener('change', function () {
-          if (!this.value) { this.hidden = true; r.querySelector('.g-splitbtn').hidden = false; }
-          checkKoConsistency();
-        });
-        r.querySelector('.g-pos').addEventListener('input', function () { r.dataset.manual = this.value ? '1' : ''; });
+        r.querySelector('.g-splitx').addEventListener('click', function () { closeSplit(r); checkKoConsistency(); });
+        r.querySelector('.g-split').addEventListener('change', checkKoConsistency);
+        r.querySelector('.g-pos').addEventListener('input', function () { r.dataset.manual = this.value ? '1' : ''; checkKoConsistency(); });
       });
 
       submit.addEventListener('click', function () {
@@ -904,7 +941,8 @@
         var self = entries.filter(function (e) { return typeof e.by === 'number' && e.by === e.tornId; });
         if (self.length) { toastErr('A player can’t knock themselves out.'); return; }
         var survivors = entries.filter(function (e) { return e.by === null; });
-        if (survivors.length !== 1) { toastErr('Exactly one player wins the table — mark who knocked out everyone else, or “did not play” for no-shows (' + survivors.length + ' left blank).'); return; }
+        if (survivors.length !== 1) { toastErr('Leave only the winner blank. ' + survivors.length + ' are blank now.'); return; }
+        if (conflicts().length) { checkKoConsistency(); return; }
         var elimNoPos = entries.filter(function (e) { return typeof e.by === 'number' && !e.position; });
         if (elimNoPos.length) { toastErr('Every knocked-out player needs a position (' + elimNoPos.length + ' missing).'); return; }
         if (onPractice) {
@@ -1018,7 +1056,7 @@
       var b = '<div class="tcard" id="prB">' +
         '<div class="th"><div class="tt">' + esc(tB.label) + '</div><span class="prtag">practice</span></div>' +
         '<div class="ts">Day 1 · 6-max · bounties live</div>' +
-        '<div class="tsec"><p class="prstep" style="margin:0">Make up a game: for each player, pick who knocked them out, in the order they went out. Leave only the winner blank, then click <b>Submit result</b> to get the reveal link.</p></div>' +
+        '<div class="tsec"><p class="prstep" style="margin:0">Enter this table’s result.</p></div>' +
         '<div id="prGrid">' + gridSection(tB, tB.seats) + '</div>' +
         '<div id="prDone"></div>' +
         '</div>';
