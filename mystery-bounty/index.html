@@ -260,6 +260,7 @@
     function load() {
       fetch(API + '/state').then(function (r) { return r.json(); }).then(function (d) {
         state = d; render();
+        openSharedReplay();
       }).catch(function (e) { console.error(e); });
     }
 
@@ -534,6 +535,14 @@
       if (!m.classList.contains('open')) return;
       m.classList.remove('open');
       document.getElementById('replayFrame').src = 'about:blank';  // stop playback
+    }
+    // a shared link (index.html?replay=<table id>) opens that table's bounty reveal once, on first load
+    var sharedReplay = new URLSearchParams(location.search).get('replay');
+    function openSharedReplay() {
+      if (!sharedReplay) return;
+      var id = sharedReplay; sharedReplay = null;
+      var t = (state.tables || []).find(function (x) { return x.id === id; });
+      if (t && t.bountiesLive && t.status === 'complete') openReplay(id);
     }
     document.getElementById('replayModal').addEventListener('click', function (e) { if (e.target === this) closeReplay(); });
     document.getElementById('stages').addEventListener('click', function (e) {

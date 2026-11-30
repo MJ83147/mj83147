@@ -49,6 +49,8 @@
       text-transform: uppercase;
     }
     .brand .suit { color: var(--red); }
+    .boardlink { margin-left: auto; color: var(--gold); font-size: 13px; font-weight: 600; text-decoration: none; }
+    .boardlink:hover { text-decoration: underline; }
 
     .layout {
       display: grid;
@@ -321,6 +323,7 @@
   <div class="wrap">
     <div class="topbar">
       <div class="brand">Mystery <span class="suit">&spades;</span> Bounty</div>
+      <a class="boardlink" id="boardLink" href="index.html" hidden>See all tables &rarr;</a>
     </div>
 
     <div class="layout">
@@ -655,6 +658,8 @@
 
     // If a ?table=<id> is present, load that table's real seats + knockouts.
     var tableId = new URLSearchParams(location.search).get('table');
+    // opened full page from a shared link (not inside the public page's modal): offer the way to the board
+    if (window.self === window.top) document.getElementById('boardLink').hidden = false;
     // ?practice=<data>: a steward's practice table from the steward page. The
     // seats, knockouts and sample amounts travel in the address; no server call.
     var practice = new URLSearchParams(location.search).get('practice');
@@ -686,6 +691,7 @@
           var tn = document.querySelector('.table-meta .tname'), tsp = document.createElement('span');
           tsp.id = 'tableName'; tsp.textContent = d.table.label || d.table.id;
           tn.textContent = ''; tn.appendChild(tsp);
+          document.title = 'Mystery Bounty · ' + (d.table.label || d.table.id) + ' bounty reveal';
           PLAYERS = (d.seats || []).map(function (s) { return { id: s.tornId, name: s.name || ('#' + s.tornId) }; });
           if (!PLAYERS.length) { notice('No players seated at this table yet.'); return; }
           if (!d.complete) {

@@ -652,6 +652,14 @@
             return '<div class="placedrow p' + pl.place + '"><span class="pl">' + ordinal(pl.place) + '</span><span>' + esc(nameOf(pl.tornId)) +
               (pl.advancedTo ? ' <span class="muted">→ ' + esc(pl.advancedTo) + '</span>' : '') + '</span></div>';
           }).join('') + '</div></div>';
+        if (t.bountiesLive) {
+          var rl = revealLink(t.id);
+          h += '<div class="tsec"><h4>Bounty reveal link</h4>' +
+            '<div class="ts" style="margin-bottom:8px">Send this link to the players on this table. It plays the bounty reveal full screen, on phones too.</div>' +
+            '<input class="input reveal-url" readonly value="' + esc(rl) + '" style="width:100%">' +
+            '<div class="rowbtns"><button class="btn sm copylink" data-link="' + esc(rl) + '">Copy link</button>' +
+            '<a class="btn ghost sm" href="' + esc(rl) + '" target="_blank" rel="noopener">Open</a></div></div>';
+        }
       } else if (t.status === 'live' && seats.length && !t.bountiesLive) {
         // The Rebuy picks the single winner who advances. The Money table is the
         // only non-bounty table that needs a full finishing order.
@@ -732,6 +740,13 @@
           var ids = ((t && t.seats) || []).slice().sort(function (a, b) { return (a.seatNo || 0) - (b.seatNo || 0); }).map(function (s) { return s.tornId; }).join(',');
           copyText(ids, this);
         });
+      });
+      // bounty reveal link
+      Array.prototype.forEach.call(document.querySelectorAll('.copylink'), function (btn) {
+        btn.addEventListener('click', function () { copyText(this.getAttribute('data-link'), this); });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.reveal-url'), function (inp) {
+        inp.addEventListener('focus', function () { this.select(); });
       });
       // result pick order (Rebuy / Money)
       Array.prototype.forEach.call(document.querySelectorAll('.result-sec'), function (sec) { wireResult(sec); });
@@ -879,11 +894,15 @@
         if (!window.confirm('Submit the result for this table? This records the finishing order and every knockout.')) return;
         submit.disabled = true; submit.textContent = 'Submitting…';
         apiPost('/table/finish', { tableId: tableId, entries: entries })
-          .then(function () { toast('Table finished.'); load(); })
+          .then(function () { toast('Table finished. Copy the <b>bounty reveal link</b> on this table and send it to the players.', 'win', 6000); load(); })
           .catch(function (e) { submit.disabled = false; submit.textContent = 'Submit result'; toastErr(e.message); });
       });
     }
 
+    // full-page bounty reveal for one table; players open it from the steward's message
+    function revealLink(tableId) {
+      return location.origin + '/mystery-bounty/bounty-animation.html?table=' + encodeURIComponent(tableId);
+    }
     function copyText(text, btn) {
       var done = function () { var o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = o; }, 1400); };
       if (navigator.clipboard && navigator.clipboard.writeText) {
