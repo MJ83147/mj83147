@@ -293,7 +293,7 @@
       <span class="whoami">Signed in as <b id="whoName"></b> <span id="whoRole" class="pill na"></span></span>
       <button class="navlink btn" id="howtoBtn">How to steward</button>
       <button class="navlink btn" id="practiceShow" hidden>Practice tables</button>
-      <a class="navlink btn" href="index.html">Public board</a>
+      <a class="navlink btn" href="index.html">Tournament page</a>
       <button class="navlink" id="signout">Sign out</button>
     </div>
 
@@ -346,7 +346,7 @@
       <section class="practice" id="practice">
         <div class="prhd">
           <h2 id="practiceToggle"><span class="chev">▾</span>Practice tables</h2>
-          <span class="prsub">Try the steps on two sample tables before your first real one. Nothing you do here goes to the public board.</span>
+          <span class="prsub"></span>
           <button class="btn ghost sm" id="practiceReset">Start again</button>
           <button class="btn ghost sm" id="practiceHide">Hide</button>
         </div>
@@ -946,7 +946,7 @@
         var elimNoPos = entries.filter(function (e) { return typeof e.by === 'number' && !e.position; });
         if (elimNoPos.length) { toastErr('Every knocked-out player needs a position (' + elimNoPos.length + ' missing).'); return; }
         if (onPractice) {
-          if (!window.confirm('Submit the result for this practice table? Nothing is sent to the live board.')) return;
+          if (!window.confirm('Submit this practice result?')) return;
           onPractice(entries);
           return;
         }
@@ -1034,7 +1034,7 @@
       var idsText = PRACTICE_A.map(function (p) { return p.tornId; }).join(',');
       var su = PRACTICE_SETUP;
       var a = '<div class="tcard" id="prA">' +
-        '<div class="th"><div class="tt">Practice 1 · Set up a table</div><span class="prtag">practice</span></div>' +
+        '<div class="th"><div class="tt">Practice 1 · Table setup</div><span class="prtag">practice</span></div>' +
         '<div class="ts">' + esc(su.start) + ' TCT · ' + su.max + '-max · bounties live</div>' +
         '<div class="tsec"><h4>Your table</h4><div class="prfacts">' +
           '<span class="k">Table name</span><span>' + esc(su.name) + '</span>' +
@@ -1052,11 +1052,10 @@
         '</div>' +
         '<div class="prok" id="prAllOk"></div></div>' +
         '</div>';
-      var tB = { id: 'practice-b', label: 'Practice 2 · Enter a result', stage: 'day1', status: 'live', bountiesLive: true, seatSize: 6, seats: practiceSeats(PRACTICE_B) };
+      var tB = { id: 'practice-b', label: 'Practice 2 · Result', stage: 'day1', status: 'live', bountiesLive: true, seatSize: 6, seats: practiceSeats(PRACTICE_B) };
       var b = '<div class="tcard" id="prB">' +
         '<div class="th"><div class="tt">' + esc(tB.label) + '</div><span class="prtag">practice</span></div>' +
         '<div class="ts">Day 1 · 6-max · bounties live</div>' +
-        '<div class="tsec"><p class="prstep" style="margin:0">Enter this table’s result.</p></div>' +
         '<div id="prGrid">' + gridSection(tB, tB.seats) + '</div>' +
         '<div id="prDone"></div>' +
         '</div>';
