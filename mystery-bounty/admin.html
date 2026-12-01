@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <title>Mystery Bounty — Admin</title>
+  <title>Mystery Bounty: Admin</title>
   <style>
     :root {
       --bg: #12160f;
@@ -52,7 +52,7 @@
     .navlink:hover { color: var(--text); }
     .navlink.ghost { background: transparent; border-color: transparent; }
     .navlink.ghost:hover { color: var(--text); }
-    /* status indicator — deliberately NOT a pill/button */
+    /* status indicator: deliberately NOT a pill/button */
     .statusbadge { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; color: var(--dim); background: none; border: 0; padding: 0; }
     .statusbadge::before { content: "● "; }
     .statusbadge.setup { color: var(--dim); }
@@ -510,8 +510,8 @@
         var rows = [
           ['Share of bounty pool', '<b>' + pctTxt(pct, shSum) + '</b>'],
           [seated ? 'Tables (seated)' : 'Tables (projected)', '<b>' + count + '</b>'],
-          ['Players per table', '<b>' + (players || '–') + '</b>'],
-          ['Envelopes per table', '<span class="amt">' + (count ? money(perTable) : '–') + '</span>']
+          ['Players per table', '<b>' + (players || '-') + '</b>'],
+          ['Envelopes per table', '<span class="amt">' + (count ? money(perTable) : '-') + '</span>']
         ].concat(extra || []);
         return '<div class="pool"><div class="l">' + label + '</div><div class="v">' + money(money_) + '</div><div class="rows">' +
           rows.map(function (r) { return '<div><span>' + r[0] + '</span>' + r[1] + '</div>'; }).join('') + '</div></div>';
@@ -760,7 +760,7 @@
     function stageComplete(key) { var tt = tablesForStage(key); return tt.length > 0 && tt.every(function (t) { return t.status === 'complete'; }); }
     // a stage can only be created once its prerequisite stage has finished
     function rebuyInUse() {
-      // "in use" only once rebuy tables actually exist — a scheduled date alone
+      // "in use" only once rebuy tables actually exist; a scheduled date alone
       // must not block Day 2 (matches the backend, which only requires Day 1 done)
       return tablesForStage('rebuy').length > 0;
     }
@@ -828,7 +828,7 @@
           '<div class="methodhint">' + (METHOD_HINT[m] || '') + '</div></div>';
       }
 
-      // final / money: single table seated from Day 2 — admin can set its time ahead.
+      // final / money: single table seated from Day 2; admin can set its time ahead.
       // Hidden once the stage is complete; its time is done being useful.
       if (!st.claimable && !stageComplete(st.key)) {
         html += '<div class="methodbox"><label class="fl" style="margin:0 0 6px">Table time (TCT)</label>' +
@@ -854,7 +854,7 @@
         } else if (!started) {
           var m2 = methodOf(st.key);
           if (live && filled) {
-            // live and players are already seated — nothing to configure here;
+            // live and players are already seated, so nothing to configure here;
             // results are reported on the steward page, not this screen
             html += '<span class="blurb" style="margin:0">Stage is live. Results are reported on the steward page.</span>';
           } else {
@@ -865,7 +865,7 @@
                 METHOD_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === m2 ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
             }
             if (m2 === 'availability') {
-              // availability seating needs NO "selection opens" time — just timed tables + the poll
+              // availability seating needs NO "selection opens" time, just timed tables + the poll
               html += '<button class="btn gold sm" data-act="fillavail" data-stage="' + st.key + '">' + (filled ? 'Re-seat by availability' : 'Seat players by availability') + '</button>';
               html += '<a class="btn ghost sm" href="seating-editor.html?stage=' + encodeURIComponent(st.key) + '" style="align-self:center;text-decoration:none">Edit seating</a>';
             } else {
@@ -890,7 +890,7 @@
         ? '<div class="sub">Bounties · ' + t.envelope.count + '</div>' : '';
       var seatInfo = '<div class="sub">' + seated + '/' + (t.seatSize || seated) + ' seated' + (t.seatingMode === 'claim' ? ' · claim' : '') + '</div>';
       var chips = seats.length ? '<div class="chips">' + seats.map(function (s) { return '<span class="chip">' + esc(nameOf(s.tornId)) + (s.claimed ? '' : '') + '</span>'; }).join('') + '</div>' : '';
-      // per-table time slot (TCT time only — the day comes from the stage schedule).
+      // per-table time slot (TCT time only; the day comes from the stage schedule).
       // Once the table is complete the time is locked in, so drop the field.
       var tslot = t.status === 'complete' ? '' :
         '<div style="margin-top:8px"><label class="fl" style="margin:0 0 4px">Table time (TCT)</label>' +
@@ -908,14 +908,14 @@
             // availability seating matches players to each table's TCT hour, so every
             // table needs a time before it can run
             var missingT = tablesForStage(st.key).filter(function (t) { return !t.timeslot; });
-            if (missingT.length) { toast('Set a time on every table first — ' + missingT.length + ' still missing.', 'error'); return; }
+            if (missingT.length) { toast('Set a time on every table first. ' + missingT.length + ' still missing.', 'error'); return; }
             showConfirm('Seat the eligible players into these tables using their availability? This replaces current seatings for ' + st.label + '.', function () {
               write('/stage/fill-availability', { stage: st.key }, 'Seated from availability');
             });
           }
           else if (act === 'confirmclaim') {
             var missing = tablesForStage(st.key).filter(function (t) { return !t.timeslot; });
-            if (missing.length) { toast('Set a time on every table first — ' + missing.length + ' still missing.', 'error'); return; }
+            if (missing.length) { toast('Set a time on every table first. ' + missing.length + ' still missing.', 'error'); return; }
             var sel = host.querySelector('#selat-' + st.key);
             var selEpoch = sel ? inputToEpoch(sel.value) : '';
             if (!selEpoch) { toast('Set the "selection opens" time first.', 'error'); return; }
@@ -980,7 +980,7 @@
       var paid = players.filter(function (p) { return Number(p.rebuyPaid); });
       document.getElementById('rebuyCount').textContent = paid.length + ' paid';
       var html = '';
-      html += '<div class="rcol"><h3>Eliminated — awaiting rebuy (' + eligible.length + ')</h3>';
+      html += '<div class="rcol"><h3>Eliminated, awaiting rebuy (' + eligible.length + ')</h3>';
       if (!eligible.length) html += '<div class="placeholder">No eliminated players waiting.</div>';
       else eligible.forEach(function (p) {
         html += '<div class="rrow"><span>' + esc(p.name) + '</span><span class="sp"></span>' +

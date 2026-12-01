@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <title>Mystery Bounty — Seating Editor</title>
+  <title>Mystery Bounty: Seating Editor</title>
   <style>
     :root {
       --bg: #12160f; --card: #202a1e; --card2: #26331f; --line: #3a4a33;
@@ -184,7 +184,7 @@
         html += '<div class="at">' + bad.length + ' player' + (bad.length === 1 ? '' : 's') + ' seated away from a picked time</div>';
         bad.sort(function (a, b) { return b.d - a.d; }).slice(0, 12).forEach(function (b) {
           var p = players[b.id];
-          html += '<div class="arow"><b>' + esc(p.name) + '</b> at ' + fmtHour(b.hour) + ' — picked ' +
+          html += '<div class="arow"><b>' + esc(p.name) + '</b> at ' + fmtHour(b.hour) + ', picked ' +
             (p.picks.length ? esc(p.picks.slice().sort(function (x, y) { return x - y; }).map(fmtHour).join(', ')) : 'any') + ' (' + b.d + 'h off)</div>';
         });
       }

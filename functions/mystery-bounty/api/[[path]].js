@@ -563,7 +563,7 @@ async function stageCommit(request, env) {
   if (!v) return json({ error: 'admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const stage = body.stage;
-  // same prerequisite as stageGenerate — can't seat a later stage before Day 1 is done
+  // same prerequisite as stageGenerate: can't seat a later stage before Day 1 is done
   if (stage === 'rebuy' || stage === 'day2') {
     const d1 = await env.MB.prepare(`SELECT COUNT(*) n, SUM(status='complete') c FROM tables WHERE stage='day1'`).first();
     if (!Number(d1.n) || Number(d1.c) !== Number(d1.n)) return json({ error: 'Finish Day 1 first.' }, 400);
@@ -635,7 +635,7 @@ async function fillAvailability(request, env) {
   // availability seating matches players to each table's TCT hour, so every table
   // must have a time set before it can run
   const untimed = tables.filter(t => !t.timeslot).length;
-  if (untimed) return json({ error: `Set a time on every table first — ${untimed} still missing.` }, 400);
+  if (untimed) return json({ error: `Set a time on every table first. ${untimed} still missing.` }, 400);
   const s = await readSettings(env);
   const pool = await stagePool(env, stage, s);
   const av = (await env.MB.prepare(`SELECT torn_id AS id, slot_id AS slot FROM availability WHERE phase = ?1`).bind(stage).all()).results;

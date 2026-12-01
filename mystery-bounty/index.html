@@ -317,7 +317,7 @@
       { key: 'rebuy', label: 'Rebuy', sub: 'Second chance · one winner advances · no bounties' },
       { key: 'day2', label: 'Day 2', sub: 'Bounties live · top 3 per table reach the final' },
       { key: 'final', label: 'Final Table', sub: 'Bounties live · plays to one winner' },
-      { key: 'money', label: 'Money Table', sub: 'Settles 10th–12th · no bounties' }
+      { key: 'money', label: 'Money Table', sub: 'Settles 10th to 12th · no bounties' }
     ];
 
     function renderStages() {
@@ -384,7 +384,7 @@
         return '<div class="tables">' + emptyTableCard('Final Table', num(s, 'final_table_size', 9), 1, 'bounties live · plays to one winner') + '</div>';
       }
       if (key === 'money') {
-        return '<div class="tables">' + emptyTableCard('Money Table', 3, 0, 'settles 10th–12th · no bounties') + '</div>';
+        return '<div class="tables">' + emptyTableCard('Money Table', 3, 0, 'settles 10th to 12th · no bounties') + '</div>';
       }
       if (key === 'day1') {
         // don't imply a table count until the event is actually scheduled/started
@@ -432,7 +432,7 @@
         // only say claims are open once the admin's selection time has actually arrived
         var selAt = Number((state.settings || {})[t.stage + '_select_at']);
         var claimOpen = t.seatingMode === 'claim' && selAt && (Date.now() / 1000) >= selAt;
-        body = '<div class="placeholder">' + (claimOpen ? 'Open — claim your seat' : 'Not seated yet') + '</div>';
+        body = '<div class="placeholder">' + (claimOpen ? 'Open: claim your seat' : 'Not seated yet') + '</div>';
       }
       var replay = (t.bountiesLive && t.status === 'complete')
         ? '<button class="replaybtn" data-replay="' + esc(t.id) + '">▶ Watch the bounty replay<span>Reveal every sealed envelope &amp; who won what</span></button>' : '';
@@ -476,7 +476,7 @@
       document.getElementById('payoutBoard').innerHTML = pay.map(function (pct, i) {
         var place = i + 1, r = fp[place];
         return '<div class="payrow"><span class="pp">' + ordinal(place) + '</span>' +
-          '<span class="pn">' + (r ? esc(nameOf(r.tornId)) : '<span style="color:var(--dim)">—</span>') + '</span>' +
+          '<span class="pn">' + (r ? esc(nameOf(r.tornId)) : '<span style="color:var(--dim)">-</span>') + '</span>' +
           '<span class="pct">' + pct + '%</span>' +
           '<span class="amt">' + money(r ? r.prize : total * pct / 100) + '</span></div>';
       }).join('');
@@ -508,12 +508,12 @@
     }
     function playerInfo(p) {
       var b = (state.bounties || []).find(function (x) { return x.tornId === p.tornId; });
-      var bounty = b ? (money(b.cash) + ' · ' + b.kos + ' KO' + (b.kos === 1 ? '' : 's')) : '—';
+      var bounty = b ? (money(b.cash) + ' · ' + b.kos + ' KO' + (b.kos === 1 ? '' : 's')) : '-';
       var locName = { day1: 'Day 1', rebuy: 'Rebuy', day2: 'Day 2', final: 'the Final Table', money: 'the Money Table' };
       var where, next;
       if (state.settings.tournament_status === 'setup') { where = 'Registered'; next = 'Waiting for Day 1'; }
       else if (p.status === 'champion') { where = 'Champion 🏆'; next = 'Winner!'; }
-      else if (p.status === 'eliminated') { where = 'Eliminated' + (p.stageOut ? ' at ' + (locName[p.stageOut] || p.stageOut) : ''); next = p.rebuyPaid ? '—' : 'Out'; }
+      else if (p.status === 'eliminated') { where = 'Eliminated' + (p.stageOut ? ' at ' + (locName[p.stageOut] || p.stageOut) : ''); next = p.rebuyPaid ? '-' : 'Out'; }
       else { where = 'Playing ' + (locName[p.loc] || 'Day 1'); next = 'Win your table to advance'; }
       return { where: where, bounty: bounty, next: next };
     }
@@ -594,7 +594,7 @@
         '<h4>Buy-in and rebuy</h4><p>Entry is ' + money(num(s, 'entry_total', 50e6)) + '. If you are knocked out on Day 1 you can rebuy once for ' + money(num(s, 'rebuy_total', 75e6)) + '. After that, you are out.</p>' +
         '<h4>Advancing</h4>' +
         '<ul>' +
-        '<li><b>Day 1:</b> ' + num(s, 'day1_table_min', 4) + '–' + num(s, 'day1_table_max', 6) + ' players per table. Bounties live. The table winner advances to Day 2; everyone else is out (or takes a rebuy).</li>' +
+        '<li><b>Day 1:</b> ' + num(s, 'day1_table_min', 4) + ' to ' + num(s, 'day1_table_max', 6) + ' players per table. Bounties live. The table winner advances to Day 2; everyone else is out (or takes a rebuy).</li>' +
         '<li><b>Rebuy:</b> small qualifier tables, winner-takes-the-seat, no bounties.</li>' +
         '<li><b>Day 2:</b> bounties are live. The top ' + adv + ' at each table advance to the Final Table; ' + dropClause + 'the rest are out.</li>' +
         '<li><b>Final Table:</b> bounties live, plays to one champion.</li>' +

@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mystery Bounty — Table Replay</title>
+  <title>Mystery Bounty: Table Replay</title>
   <style>
     :root {
       --bg: #12160f;
@@ -361,7 +361,7 @@
 
   <script>
     /* =========================================================================
-       PLACEHOLDER DATA — edit freely. This whole file is self-contained; no API.
+       PLACEHOLDER DATA: edit freely. This whole file is self-contained; no API.
        Seats are listed in seating order around the table. Events are the
        knockouts in the real order they happened (first bust -> last bust).
        On each event: `out` is X'd out at their seat, and an envelope appears at
@@ -457,7 +457,7 @@
           '<div class="xmark">✕</div></div>' +
           '<div class="nameplate">' +
           '<div class="pname">' + esc(p.name) + '</div>' +
-          '<div class="pbounty empty" data-b="' + p.id + '">—</div>' +
+          '<div class="pbounty empty" data-b="' + p.id + '">-</div>' +
           '</div>';
         feltWrap.appendChild(el);
         seatEls[p.id] = el;
@@ -538,7 +538,7 @@
         var el = seatEls[p.id];
         el.className = 'seat';
         var b = el.querySelector('.pbounty');
-        b.textContent = '—'; b.classList.add('empty');
+        b.textContent = '-'; b.classList.add('empty');
       });
       Array.prototype.forEach.call(feltWrap.querySelectorAll('.envelope,.floataward'), function (n) { n.remove(); });
       renderLeaderboard();
@@ -721,7 +721,7 @@
 
     function notice(msg) {
       document.getElementById('statusTag').textContent = 'Unavailable';
-      document.getElementById('potAmt').textContent = '—';
+      document.getElementById('potAmt').textContent = '-';
       document.getElementById('potSub').textContent = msg;
     }
   </script>

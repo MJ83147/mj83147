@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <title>Mystery Bounty — Steward Console</title>
+  <title>Mystery Bounty Steward Console</title>
   <style>
     :root {
       --bg: #12160f;
@@ -290,7 +290,7 @@
     <div class="nav">
       <a class="brand" href="index.html">Mystery <span class="suit">&spades;</span> Bounty<small>Steward Console</small></a>
       <span class="sp"></span>
-      <span class="whoami">Signed in as <b id="whoName">—</b> <span id="whoRole" class="pill na"></span></span>
+      <span class="whoami">Signed in as <b id="whoName"></b> <span id="whoRole" class="pill na"></span></span>
       <button class="navlink btn" id="howtoBtn">How to steward</button>
       <button class="navlink btn" id="practiceShow" hidden>Practice tables</button>
       <a class="navlink btn" href="index.html">Public board</a>
@@ -458,7 +458,7 @@
     function showApp() {
       document.getElementById('login').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
-      document.getElementById('whoName').textContent = auth.name || '—';
+      document.getElementById('whoName').textContent = auth.name || '';
       var rp = document.getElementById('whoRole');
       rp.textContent = (auth.role || '').toUpperCase();
       rp.className = 'pill ' + (auth.role === 'admin' ? 'champion' : 'active');
@@ -650,7 +650,7 @@
       // assign steward
       h += '<div class="tsec"><h4>Steward</h4>';
       var activeStewards = (state.stewards || []).filter(function (s) { return s.active; });
-      h += '<select class="input assign-sel" data-table="' + esc(t.id) + '"><option value="">— unassigned —</option>' +
+      h += '<select class="input assign-sel" data-table="' + esc(t.id) + '"><option value="">unassigned</option>' +
         activeStewards.map(function (s) {
           return '<option value="' + s.tornId + '"' + (t.stewardId === s.tornId ? ' selected' : '') + '>' + esc(s.name) + '</option>';
         }).join('') + '</select>';
@@ -694,7 +694,7 @@
       // has "knocked out by" (blank = survived/advanced) and a finishing position.
       // One submit records every knockout AND the finishing order at once. Envelope
       // amounts stay sealed; the replay animation reveals them at the end. Two
-      // players can share a position — nothing forces a strict order on the losers.
+      // players can share a position; nothing forces a strict order on the losers.
       if (t.bountiesLive && t.status === 'live' && seats.length) h += gridSection(t, seats);
 
       h += '</div>';
@@ -986,12 +986,12 @@
       return tpl.replace(/\{[a-z_]+\}/g, function (m) { return vals[m] != null ? vals[m] : m; });
     }
     var TEMPLATES = [
-      { name: 'Day 1 — winner advances', body: "Nice win! You've taken your Day 1 table and advanced to Day 2, where bounties stay live. Watch the board for your Day 2 table and timeslot. See you there." },
+      { name: 'Day 1: winner advances', body: "Nice win! You've taken your Day 1 table and advanced to Day 2, where bounties stay live. Watch the board for your Day 2 table and timeslot. See you there." },
       { name: 'Day 1 eliminated + rebuy offer', body: "You've been knocked out of Day 1. You can rebuy once for {rebuy_total}: send it to {pay_to} with the message \"Mystery Bounty rebuy\" and you'll be seated on a qualifier table. Win it to reach Day 2." },
       { name: 'Bounty win', body: "Knockout confirmed. You opened a sealed envelope and won the bounty inside. It's been added to your bounty total on the board. Keep hunting." },
-      { name: 'Day 2 — advance to final', body: "You've finished top 3 on your Day 2 table and booked your seat at the Final Table. Fresh stacks, bounties still live. Watch the board for the start time." },
-      { name: 'Final — champion', body: "Champion! You've won the Mystery Bounty Final Table. Your prize plus every bounty you collected will be paid out from {pay_to}. Congratulations." },
-      { name: 'Money table — paid', body: "The money table is settled and your finish is locked in. Your payout will be sent from {pay_to}. Thanks for playing the Mystery Bounty." }
+      { name: 'Day 2: advance to final', body: "You've finished top 3 on your Day 2 table and booked your seat at the Final Table. Fresh stacks, bounties still live. Watch the board for the start time." },
+      { name: 'Final: champion', body: "Champion! You've won the Mystery Bounty Final Table. Your prize plus every bounty you collected will be paid out from {pay_to}. Congratulations." },
+      { name: 'Money table: paid', body: "The money table is settled and your finish is locked in. Your payout will be sent from {pay_to}. Thanks for playing the Mystery Bounty." }
     ];
     function renderMessages() {
       document.getElementById('messages').innerHTML = TEMPLATES.map(function (t, i) {
@@ -1118,7 +1118,7 @@
       document.getElementById('prDone').innerHTML =
         '<div class="tsec"><h4>Recorded result (practice)</h4><div class="placedlist">' +
         placed.map(function (pl) {
-          return '<div class="placedrow p' + pl.place + '"><span class="pl">' + (pl.place ? ordinal(pl.place) : '–') + '</span><span>' + esc(nameOf(pl.tornId)) +
+          return '<div class="placedrow p' + pl.place + '"><span class="pl">' + (pl.place ? ordinal(pl.place) : '') + '</span><span>' + esc(nameOf(pl.tornId)) +
             (pl.advancedTo ? ' <span class="muted">→ day2</span>' : '') + '</span></div>';
         }).join('') + '</div></div>' +
         '<div class="tsec"><h4>Bounty reveal link</h4>' +
