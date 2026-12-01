@@ -321,12 +321,12 @@
 
           <h3>Entering a result</h3>
           <ul>
-            <li><b>Rebuy:</b> tap the winner, then <b>Submit winner</b>.</li>
-            <li><b>Day 1, Day 2, Final:</b> for each player, set who knocked them out. Leave only the winner blank. Then <b>Submit result</b>.
+            <li><b>Rebuy:</b> Tap the winner, then <b>Submit winner</b>.</li>
+            <li><b>Day 1, Day 2, Final:</b> For each player, set who knocked them out. Leave only the winner blank. Then <b>Submit result</b>.
               <span class="d">Positions fill from last place up, in the order you mark players out. To change a position, type over it; the page keeps what you type.</span>
               <span class="d"><b>Split knockout:</b> if two players knock out the same player, set "knocked out by" to one of them and pick the other in "split with". They share the envelope and both get the knockout.</span>
             </li>
-            <li><b>Money Table:</b> set the finishing order, then <b>Submit order</b>.</li>
+            <li><b>Money Table:</b> Set the finishing order, then <b>Submit order</b>.</li>
           </ul>
 
           <h3>The stages</h3>
@@ -585,17 +585,17 @@
     function scheduleAvailSave() {
       clearTimeout(availSaveT);
       var saved = document.getElementById('availSaved');
-      saved.className = 'count savestate'; saved.textContent = 'saving…';
+      saved.className = 'count savestate'; saved.textContent = 'Saving…';
       availSaveT = setTimeout(function () {
         var body = { slotIds: Array.from(availLocal) };
         if (availEditing && availEditing !== auth.id) body.stewardId = availEditing;
         apiPost('/steward/availability', body).then(function () {
-          saved.className = 'count savestate ok'; saved.textContent = 'saved ✓';
+          saved.className = 'count savestate ok'; saved.textContent = 'Saved ✓';
           setTimeout(function () { saved.className = 'count'; saved.textContent = availLocal.size + ' slot' + (availLocal.size === 1 ? '' : 's') + ' set'; }, 1600);
           // refresh underlying state quietly
           apiGet('/state').then(function (d) { state = d; }).catch(function () {});
         }).catch(function (e) {
-          saved.className = 'count savestate'; saved.textContent = 'save failed';
+          saved.className = 'count savestate'; saved.textContent = 'Save failed';
           toastErr(e.message);
         });
       }, 700);
@@ -650,7 +650,7 @@
       // assign steward
       h += '<div class="tsec"><h4>Steward</h4>';
       var activeStewards = (state.stewards || []).filter(function (s) { return s.active; });
-      h += '<select class="input assign-sel" data-table="' + esc(t.id) + '"><option value="">unassigned</option>' +
+      h += '<select class="input assign-sel" data-table="' + esc(t.id) + '"><option value="">Unassigned</option>' +
         activeStewards.map(function (s) {
           return '<option value="' + s.tornId + '"' + (t.stewardId === s.tornId ? ' selected' : '') + '>' + esc(s.name) + '</option>';
         }).join('') + '</select>';
@@ -1119,7 +1119,7 @@
         '<div class="tsec"><h4>Recorded result (practice)</h4><div class="placedlist">' +
         placed.map(function (pl) {
           return '<div class="placedrow p' + pl.place + '"><span class="pl">' + (pl.place ? ordinal(pl.place) : '') + '</span><span>' + esc(nameOf(pl.tornId)) +
-            (pl.advancedTo ? ' <span class="muted">→ day2</span>' : '') + '</span></div>';
+            (pl.advancedTo ? ' <span class="muted">→ Day 2</span>' : '') + '</span></div>';
         }).join('') + '</div></div>' +
         '<div class="tsec"><h4>Bounty reveal link</h4>' +
         '<div class="ts" style="margin-bottom:8px">On a real table you send this link to the players. Open it to watch the envelopes from your practice game. The amounts are samples.</div>' +

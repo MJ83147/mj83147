@@ -27,7 +27,7 @@ export async function onRequest(context) {
     if (route === '/table' && method === 'GET') return getTable(env, url);
     if (route === '/availability' && method === 'GET') {
       const v = await requireRole(request, env, url, 'admin');
-      if (!v) return json({ error: 'admin only' }, 403);
+      if (!v) return json({ error: 'Admin only' }, 403);
       return getAvailability(env, url);
     }
     if (route === '/stage/seating' && method === 'GET') return getSeating(request, env, url);
@@ -67,7 +67,7 @@ export async function onRequest(context) {
     if (route === '/table/meta' && method === 'POST') return tableMeta(request, env);
     if (route === '/reset' && method === 'POST') return resetEvent(request, env);
 
-    return json({ error: 'not found' }, 404);
+    return json({ error: 'Not found' }, 404);
   } catch (err) {
     return json({ error: String((err && err.message) || err) }, 500);
   }
@@ -340,11 +340,11 @@ async function getAvailability(env, url) {
 // (only once the table is complete) so the public replay can animate it.
 async function getTable(env, url) {
   const id = url.searchParams.get('id');
-  if (!id) return json({ error: 'missing id' }, 400);
+  if (!id) return json({ error: 'Missing id' }, 400);
   const t = await env.MB.prepare(
     `SELECT id, stage, label, status, seat_size AS seatSize, bounties_live AS bountiesLive, envelope_total AS envelopeTotal
      FROM tables WHERE id = ?1`).bind(id).first();
-  if (!t) return json({ error: 'no such table' }, 404);
+  if (!t) return json({ error: 'No such table' }, 404);
   const seats = (await env.MB.prepare(
     `SELECT ts.torn_id AS tornId, ts.seat_no AS seatNo, p.name
      FROM table_seats ts LEFT JOIN players p ON p.torn_id = ts.torn_id
@@ -371,12 +371,12 @@ async function getTable(env, url) {
 /* ============================ admin: players ============================ */
 async function playersAdd(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const s = await readSettings(env);
   if (rosterLocked(s)) return json({ error: 'Roster is locked (sign-ups have closed).' }, 400);
   const id = Number(body.tornId), name = String(body.name || '').trim();
-  if (!id || !name) return json({ error: 'name and tornId required' }, 400);
+  if (!id || !name) return json({ error: 'Name and tornId required' }, 400);
   await env.MB.prepare(
     `INSERT INTO players (torn_id, name, created_at) VALUES (?1, ?2, ?3)
      ON CONFLICT(torn_id) DO UPDATE SET name = ?2`
@@ -385,7 +385,7 @@ async function playersAdd(request, env) {
 }
 async function playersRemove(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const s = await readSettings(env);
   if (rosterLocked(s)) return json({ error: 'Roster is locked (sign-ups have closed).' }, 400);
@@ -396,18 +396,18 @@ async function playersRemove(request, env) {
 /* ============================ admin: donations ============================ */
 async function donationsAdd(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const name = String(body.donorName || '').trim();
   const amount = Math.round(Number(body.amount) || 0);
-  if (!name || !amount) return json({ error: 'donorName and amount required' }, 400);
+  if (!name || !amount) return json({ error: 'DonorName and amount required' }, 400);
   await env.MB.prepare(`INSERT INTO donations (donor_name, amount, note, created_at) VALUES (?1,?2,?3,?4)`)
     .bind(name, amount, String(body.note || ''), now()).run();
   return json({ ok: true });
 }
 async function donationsRemove(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   await env.MB.prepare(`DELETE FROM donations WHERE id = ?1`).bind(Number(body.id)).run();
   return json({ ok: true });
@@ -427,10 +427,10 @@ const EDITABLE = new Set([
 const STAGE_KEYS = ['day1', 'rebuy', 'day2', 'final'];
 async function saveSettings(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const entries = Object.entries(body || {}).filter(([k]) => EDITABLE.has(k));
-  if (!entries.length) return json({ error: 'nothing to save' }, 400);
+  if (!entries.length) return json({ error: 'Nothing to save' }, 400);
   // the Day 1 / Day 2 / Final envelope shares must add up to 100
   if (entries.some(([k]) => /^(day1|day2|final)_share_pct$/.test(k))) {
     const cur = await readSettings(env);
@@ -447,10 +447,10 @@ async function saveSettings(request, env) {
 }
 async function setStatus(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const allowed = ['setup', 'day1', 'rebuy', 'day2', 'final', 'money', 'complete'];
-  if (!allowed.includes(body.status)) return json({ error: 'bad status' }, 400);
+  if (!allowed.includes(body.status)) return json({ error: 'Bad status' }, 400);
   await setSetting(env, 'tournament_status', body.status);
   // starting the tournament locks the roster
   if (body.status !== 'setup') await setSetting(env, 'roster_locked', '1');
@@ -463,7 +463,7 @@ async function setStatus(request, env) {
 // bounty-test table-splitting maths.
 async function stageGenerate(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const stage = body.stage;
   // can't build a later stage until Day 1 has finished
@@ -560,7 +560,7 @@ function planTables(stage, pool, s) {
 // Write a reviewed plan: create tables + seats. Expects { stage, plan, mode }.
 async function stageCommit(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const stage = body.stage;
   // same prerequisite as stageGenerate: can't seat a later stage before Day 1 is done
@@ -604,7 +604,7 @@ async function stageCommit(request, env) {
 
 async function stageClear(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const stage = body.stage;
   const ids = (await env.MB.prepare(`SELECT id FROM tables WHERE stage = ?1`).bind(stage).all()).results.map(r => r.id);
@@ -626,7 +626,7 @@ async function stageClear(request, env) {
 // so the field stays balanced. Players who picked nothing go wherever there's room.
 async function fillAvailability(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const stage = body.stage;
   const tables = (await env.MB.prepare(
@@ -689,10 +689,10 @@ async function fillAvailability(request, env) {
 // stage is live, because structure is locked from that point on.
 async function stageSetMethod(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const stage = body.stage;
-  if (!stage) return json({ error: 'stage required' }, 400);
+  if (!stage) return json({ error: 'Stage required' }, 400);
   const method = body.method === 'fcfs' ? 'fcfs' : 'availability';
   const s = await readSettings(env);
   const rows = (await env.MB.prepare(`SELECT id, stage, status FROM tables`).all()).results;
@@ -709,7 +709,7 @@ async function stageSetMethod(request, env) {
 /* ============================ admin: rebuy ============================ */
 async function rebuyConfirm(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   await env.MB.prepare(`UPDATE players SET rebuy_paid = 1, status = 'active' WHERE torn_id = ?1`)
     .bind(Number(body.tornId)).run();
@@ -749,10 +749,10 @@ async function buildEnvelopesForStage(env, stage, plan, s) {
 // Regenerate a single table's sealed spread (admin "reshuffle"). Total is fixed.
 async function envelopesGenerate(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const t = await env.MB.prepare(`SELECT id, envelope_total AS total FROM tables WHERE id = ?1`).bind(body.tableId).first();
-  if (!t) return json({ error: 'no such table' }, 404);
+  if (!t) return json({ error: 'No such table' }, 404);
   const count = Number(body.count) ||
     (await env.MB.prepare(`SELECT COUNT(*) n FROM envelopes WHERE table_id = ?1`).bind(t.id).first()).n || 0;
   const amounts = spread(Number(t.total) || 0, count);
@@ -803,10 +803,10 @@ function spread(total, count) {
 /* ============================ admin: stewards + table meta ============================ */
 async function stewardsAdd(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const id = Number(body.tornId), name = String(body.name || '').trim();
-  if (!id || !name) return json({ error: 'name and tornId required' }, 400);
+  if (!id || !name) return json({ error: 'Name and tornId required' }, 400);
   await env.MB.prepare(
     `INSERT INTO stewards (torn_id, name, active, created_at) VALUES (?1,?2,1,?3)
      ON CONFLICT(torn_id) DO UPDATE SET name = ?2, active = 1`).bind(id, name, now()).run();
@@ -814,14 +814,14 @@ async function stewardsAdd(request, env) {
 }
 async function stewardsRemove(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   await env.MB.prepare(`UPDATE stewards SET active = 0 WHERE torn_id = ?1`).bind(Number(body.tornId)).run();
   return json({ ok: true });
 }
 async function tableMeta(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   await env.MB.prepare(`UPDATE tables SET timeslot = COALESCE(?2, timeslot), seating_mode = COALESCE(?3, seating_mode) WHERE id = ?1`)
     .bind(body.tableId, body.timeslot != null ? String(body.timeslot) : null, body.mode || null).run();
@@ -834,7 +834,7 @@ async function tableMeta(request, env) {
 // schedule so the board returns to 'setup'. Optional { keepPlayers:true }.
 async function resetEvent(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const stmts = [
     env.MB.prepare(`DELETE FROM tables`),
@@ -859,7 +859,7 @@ async function resetEvent(request, env) {
 /* ============================ steward: assignment + availability ============================ */
 async function assignSteward(request, env) {
   const v = await requireRole(request, env, null, 'steward');
-  if (!v) return json({ error: 'steward only' }, 403);
+  if (!v) return json({ error: 'Steward only' }, 403);
   const body = await request.json().catch(() => ({}));
   const sid = body.stewardId ? Number(body.stewardId) : null;
   await env.MB.prepare(`UPDATE tables SET steward_id = ?2 WHERE id = ?1`).bind(body.tableId, sid).run();
@@ -867,7 +867,7 @@ async function assignSteward(request, env) {
 }
 async function setStewardAvailability(request, env) {
   const v = await requireRole(request, env, null, 'steward');
-  if (!v) return json({ error: 'steward only' }, 403);
+  if (!v) return json({ error: 'Steward only' }, 403);
   const body = await request.json().catch(() => ({}));
   const sid = Number(body.stewardId) || v.id;
   const slots = Array.isArray(body.slotIds) ? body.slotIds.map(String) : [];
@@ -885,12 +885,12 @@ async function setStewardAvailability(request, env) {
 // final/money we write the overall finishing places + main-pool prizes.
 async function reportResult(request, env) {
   const v = await requireRole(request, env, null, 'steward');
-  if (!v) return json({ error: 'steward only' }, 403);
+  if (!v) return json({ error: 'Steward only' }, 403);
   const body = await request.json().catch(() => ({}));
   const t = await env.MB.prepare(`SELECT id, stage, seat_size AS size FROM tables WHERE id = ?1`).bind(body.tableId).first();
-  if (!t) return json({ error: 'no such table' }, 404);
+  if (!t) return json({ error: 'No such table' }, 404);
   const places = (Array.isArray(body.places) ? body.places : []).map(Number).filter(Boolean);
-  if (!places.length) return json({ error: 'places required' }, 400);
+  if (!places.length) return json({ error: 'Places required' }, 400);
   const s = await readSettings(env);
   // all seated players, so losers the steward didn't list still get eliminated
   const seated = (await env.MB.prepare(`SELECT torn_id AS id FROM table_seats WHERE table_id = ?1`).bind(t.id).all()).results.map(r => Number(r.id));
@@ -949,10 +949,10 @@ async function reportResult(request, env) {
 // rebuilds the table's placings, knockouts and envelope-open flags from scratch.
 async function finishTable(request, env) {
   const v = await requireRole(request, env, null, 'steward');
-  if (!v) return json({ error: 'steward only' }, 403);
+  if (!v) return json({ error: 'Steward only' }, 403);
   const body = await request.json().catch(() => ({}));
   const t = await env.MB.prepare(`SELECT id, stage, seat_size AS size, envelope_total AS envTotal FROM tables WHERE id = ?1`).bind(body.tableId).first();
-  if (!t) return json({ error: 'no such table' }, 404);
+  if (!t) return json({ error: 'No such table' }, 404);
   const s = await readSettings(env);
   const seatedRows = (await env.MB.prepare(`SELECT torn_id AS id, seat_no AS seatNo FROM table_seats WHERE table_id = ?1`).bind(t.id).all()).results;
   const seatOrder = {}; seatedRows.forEach(r => { seatOrder[Number(r.id)] = Number(r.seatNo) || 0; });
@@ -969,12 +969,12 @@ async function finishTable(request, env) {
       return { id: Number(e.tornId), by: realBy, split, position: Number(e.position) || 0 };
     })
     .filter(e => e.id && seatOrder[e.id] != null);
-  if (!norm.length) return json({ error: 'entries required' }, 400);
+  if (!norm.length) return json({ error: 'Entries required' }, 400);
   for (const e of norm) {
-    if (e.by && e.by === e.id) return json({ error: 'a player cannot knock themselves out' }, 400);
-    if (e.split.indexOf(e.id) >= 0) return json({ error: 'a player cannot split their own knockout' }, 400);
-    if (e.by && seatOrder[e.by] == null) return json({ error: 'the eliminator must be seated at this table' }, 400);
-    for (const x of e.split) if (seatOrder[x] == null) return json({ error: 'split players must be seated at this table' }, 400);
+    if (e.by && e.by === e.id) return json({ error: 'A player cannot knock themselves out' }, 400);
+    if (e.split.indexOf(e.id) >= 0) return json({ error: 'A player cannot split their own knockout' }, 400);
+    if (e.by && seatOrder[e.by] == null) return json({ error: 'The eliminator must be seated at this table' }, 400);
+    for (const x of e.split) if (seatOrder[x] == null) return json({ error: 'Split players must be seated at this table' }, 400);
   }
   // finishing order: by position, ties broken by seat order (duplicate positions
   // are allowed on input and just resolve to adjacent places)
@@ -1088,23 +1088,23 @@ function parsePayout(s) {
 // the knockout with the envelope's amount. The reveal is returned to the caller.
 async function reportKnockout(request, env) {
   const v = await requireRole(request, env, null, 'steward');
-  if (!v) return json({ error: 'steward only' }, 403);
+  if (!v) return json({ error: 'Steward only' }, 403);
   const body = await request.json().catch(() => ({}));
   const tableId = body.tableId, out = Number(body.eliminatedId), by = Number(body.eliminatorId);
-  if (!tableId || !out || !by) return json({ error: 'tableId, eliminatedId, eliminatorId required' }, 400);
-  if (out === by) return json({ error: 'a player cannot knock themselves out' }, 400);
+  if (!tableId || !out || !by) return json({ error: 'TableId, eliminatedId, eliminatorId required' }, 400);
+  if (out === by) return json({ error: 'A player cannot knock themselves out' }, 400);
   const t = await env.MB.prepare(`SELECT id, bounties_live AS live FROM tables WHERE id = ?1`).bind(tableId).first();
-  if (!t) return json({ error: 'no such table' }, 404);
-  if (!t.live) return json({ error: 'bounties are not live on this table' }, 400);
+  if (!t) return json({ error: 'No such table' }, 404);
+  if (!t.live) return json({ error: 'Bounties are not live on this table' }, 400);
   // both players must be seated at this table
   const seated = (await env.MB.prepare(`SELECT torn_id AS id FROM table_seats WHERE table_id = ?1`).bind(tableId).all()).results.map(r => Number(r.id));
-  if (seated.indexOf(out) < 0 || seated.indexOf(by) < 0) return json({ error: 'both players must be seated at this table' }, 400);
+  if (seated.indexOf(out) < 0 || seated.indexOf(by) < 0) return json({ error: 'Both players must be seated at this table' }, 400);
   // guard against double-recording the same victim
   const dup = await env.MB.prepare(`SELECT 1 FROM knockouts WHERE table_id = ?1 AND eliminated_id = ?2`).bind(tableId, out).first();
-  if (dup) return json({ error: 'that player is already recorded as out' }, 400);
+  if (dup) return json({ error: 'That player is already recorded as out' }, 400);
   // next sealed envelope
   const env1 = await env.MB.prepare(`SELECT id, seq, amount FROM envelopes WHERE table_id = ?1 AND opened = 0 ORDER BY seq LIMIT 1`).bind(tableId).first();
-  if (!env1) return json({ error: 'no sealed envelopes left on this table' }, 400);
+  if (!env1) return json({ error: 'No sealed envelopes left on this table' }, 400);
   const seqRow = await env.MB.prepare(`SELECT COALESCE(MAX(seq),0) m FROM knockouts WHERE table_id = ?1`).bind(tableId).first();
   const koSeq = Number(seqRow.m) + 1;
   await env.MB.batch([
@@ -1122,9 +1122,9 @@ async function reportKnockout(request, env) {
 // picks so the editor can flag bad fits.
 async function getSeating(request, env, url) {
   const v = await requireRole(request, env, url, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const stage = url.searchParams.get('stage');
-  if (!stage) return json({ error: 'stage required' }, 400);
+  if (!stage) return json({ error: 'Stage required' }, 400);
   const s = await readSettings(env);
   const tables = (await env.MB.prepare(
     `SELECT id, label, timeslot, seat_size AS size FROM tables WHERE stage = ?1 ORDER BY sort_no, id`).bind(stage).all()).results;
@@ -1146,10 +1146,10 @@ async function getSeating(request, env, url) {
 // the tables assigned-mode. `assignments` is [{ tableId, tornIds: [...] }].
 async function seatManual(request, env) {
   const v = await requireRole(request, env, null, 'admin');
-  if (!v) return json({ error: 'admin only' }, 403);
+  if (!v) return json({ error: 'Admin only' }, 403);
   const body = await request.json().catch(() => ({}));
   const stage = body.stage;
-  if (!stage) return json({ error: 'stage required' }, 400);
+  if (!stage) return json({ error: 'Stage required' }, 400);
   const assignments = Array.isArray(body.assignments) ? body.assignments : [];
   const tableIds = (await env.MB.prepare(`SELECT id FROM tables WHERE stage = ?1`).bind(stage).all()).results.map(r => r.id);
   const idSet = new Set(tableIds);
@@ -1235,8 +1235,8 @@ async function claimSeat(request, env) {
   const reg = await env.MB.prepare(`SELECT 1 FROM players WHERE torn_id = ?1`).bind(who.id).first();
   if (!reg) return json({ error: 'You are not registered for this tournament.' }, 403);
   const t = await env.MB.prepare(`SELECT id, stage, seat_size AS size, seating_mode AS mode FROM tables WHERE id = ?1`).bind(body.tableId).first();
-  if (!t) return json({ error: 'no such table' }, 404);
-  if (t.mode !== 'claim') return json({ error: 'this table is not open for claiming' }, 400);
+  if (!t) return json({ error: 'No such table' }, 404);
+  if (t.mode !== 'claim') return json({ error: 'This table is not open for claiming' }, 400);
   // first-come-first-served selection only opens at the stage's selection time
   const s = await readSettings(env);
   const selAt = Number(s[t.stage + '_select_at']);
@@ -1255,7 +1255,7 @@ async function claimSeat(request, env) {
      ON CONFLICT(table_id, torn_id) DO NOTHING`
   ).bind(t.id, who.id, Number(t.size)).run();
   const wrote = res && res.meta && (res.meta.changes || res.meta.rows_written);
-  if (!wrote) return json({ error: 'table is full' }, 400);
+  if (!wrote) return json({ error: 'Table is full' }, 400);
   const row = await env.MB.prepare(`SELECT seat_no AS seatNo FROM table_seats WHERE table_id = ?1 AND torn_id = ?2`).bind(t.id, who.id).first();
   return json({ ok: true, seat: row ? row.seatNo : null });
 }
