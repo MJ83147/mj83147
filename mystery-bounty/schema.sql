@@ -156,6 +156,12 @@ CREATE TABLE IF NOT EXISTS steward_availability (
   PRIMARY KEY (steward_id, slot_id)
 );
 
+-- Last time each steward's page pinged the server (admin panel shows who is online).
+CREATE TABLE IF NOT EXISTS steward_presence (
+  torn_id   INTEGER PRIMARY KEY,
+  last_seen INTEGER NOT NULL                     -- epoch seconds
+);
+
 -- ---------- player availability poll (public) ----------
 CREATE TABLE IF NOT EXISTS availability (
   torn_id      INTEGER NOT NULL,

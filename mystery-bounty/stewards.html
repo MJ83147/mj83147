@@ -483,6 +483,7 @@
           document.getElementById('loginKey').value = '';
           showApp();
           load();
+          ping();
         })
         .catch(function (e) { err.textContent = e.message || 'Sign in failed.'; })
         .finally(function () { btn.disabled = false; btn.textContent = 'Sign in'; });
@@ -1172,8 +1173,16 @@
       });
     });
 
+    /* ---------- presence: tells the admin panel this steward is online ---------- */
+    function ping() {
+      if (!auth.token || !isSteward() || document.hidden) return;
+      apiPost('/steward/ping', {}).catch(function () { });
+    }
+    setInterval(ping, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) ping(); });
+
     /* ---------- boot ---------- */
-    if (auth.token && isSteward()) { showApp(); load(); }
+    if (auth.token && isSteward()) { showApp(); load(); ping(); }
     else { showLogin(); }
   </script>
 </body>

@@ -32,6 +32,7 @@ export async function onRequest(context) {
       return getAvailability(env, url);
     }
     if (route === '/stage/seating' && method === 'GET') return getSeating(request, env, url);
+    if (route === '/stewards/online' && method === 'GET') return stewardsOnline(request, env, url);
 
     // auth
     if (route === '/auth' && method === 'POST') return auth(request, env);
@@ -48,6 +49,7 @@ export async function onRequest(context) {
     if (route === '/practice' && method === 'POST') return savePractice(request, env);
     if (route === '/steward/availability' && method === 'POST') return setStewardAvailability(request, env);
     if (route === '/steward/assign' && method === 'POST') return assignSteward(request, env);
+    if (route === '/steward/ping' && method === 'POST') return stewardPing(request, env);
 
     // admin writes
     if (route === '/players/add' && method === 'POST') return playersAdd(request, env);
@@ -854,6 +856,28 @@ async function stewardsRemove(request, env) {
   const body = await request.json().catch(() => ({}));
   await env.MB.prepare(`UPDATE stewards SET active = 0 WHERE torn_id = ?1`).bind(Number(body.tornId)).run();
   return json({ ok: true });
+}
+// Steward presence: the steward page sends a ping every minute while it is open,
+// and the admin panel reads the last ping time for each steward.
+const PRESENCE_SQL = `CREATE TABLE IF NOT EXISTS steward_presence (
+  torn_id INTEGER PRIMARY KEY, last_seen INTEGER NOT NULL)`;
+async function stewardPing(request, env) {
+  const v = await requireRole(request, env, null, 'steward');
+  if (!v) return json({ error: 'Stewards only' }, 403);
+  await env.MB.prepare(PRESENCE_SQL).run();
+  await env.MB.prepare(
+    `INSERT INTO steward_presence (torn_id, last_seen) VALUES (?1, ?2)
+     ON CONFLICT(torn_id) DO UPDATE SET last_seen = ?2`).bind(v.id, now()).run();
+  return json({ ok: true });
+}
+async function stewardsOnline(request, env, url) {
+  const v = await requireRole(request, env, url, 'admin');
+  if (!v) return json({ error: 'Admin only' }, 403);
+  await env.MB.prepare(PRESENCE_SQL).run();
+  const rows = (await env.MB.prepare(
+    `SELECT s.torn_id AS tornId, p.last_seen AS lastSeen FROM stewards s
+     LEFT JOIN steward_presence p ON p.torn_id = s.torn_id WHERE s.active = 1`).all()).results;
+  return json({ now: now(), stewards: rows });
 }
 async function tableMeta(request, env) {
   const v = await requireRole(request, env, null, 'admin');

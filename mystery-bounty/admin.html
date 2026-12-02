@@ -105,6 +105,9 @@
     .li .meta { color: var(--dim); font-size: 12px; }
     .li .sp { flex: 1; }
     .li .amt { color: var(--gold); font-weight: 700; }
+    .seen { color: var(--dim); font-size: 12px; white-space: nowrap; }
+    .seen.on { color: var(--green); font-weight: 600; }
+    .seen.on i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
     .btn-x { background: transparent; border: 1px solid var(--line); color: var(--dim); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 15px; line-height: 1; }
     .btn-x:hover { color: var(--red); border-color: #5a3330; }
     .listcount { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--dim); }
@@ -395,7 +398,7 @@
     }
 
     function refresh() {
-      return getState().then(function (d) { state = d; poolState = d; renderAll(); });
+      return getState().then(function (d) { state = d; poolState = d; renderAll(); loadPresence(); });
     }
 
     /* ---------------- auth ---------------- */
@@ -1004,15 +1007,43 @@
     }
 
     /* ------- stewards ------- */
+    // Steward presence: the steward page pings every minute while open.
+    var presence = null;  // { now, seen: { tornId: lastSeen } }
+    function loadPresence() {
+      return fetch(API + '/stewards/online', { headers: { 'Authorization': 'Bearer ' + token } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || d.error) return;
+          var seen = {};
+          (d.stewards || []).forEach(function (x) { seen[x.tornId] = x.lastSeen; });
+          presence = { now: d.now, seen: seen };
+          if (state) renderStewards();
+        }).catch(function () { });
+    }
+    function presenceLabel(id) {
+      if (!presence) return '';
+      var t = presence.seen[id];
+      if (!t) return '<span class="seen">Not seen yet</span>';
+      var ago = Math.max(0, presence.now - t);
+      if (ago < 150) return '<span class="seen on"><i></i>Online</span>';
+      var m = Math.floor(ago / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+      var txt = d ? d + ' day' + (d === 1 ? '' : 's') : h ? h + ' h' : m + ' min';
+      return '<span class="seen">Last seen ' + txt + ' ago</span>';
+    }
+    setInterval(function () {
+      if (document.hidden || !state || document.getElementById('app').classList.contains('hidden')) return;
+      loadPresence();
+    }, 30000);
     function renderStewards() {
       var sw = state.stewards || [];
-      document.getElementById('stewardCount').textContent = sw.length + ' active';
+      var online = presence ? sw.filter(function (s) { var t = presence.seen[s.tornId]; return t && presence.now - t < 150; }).length : 0;
+      document.getElementById('stewardCount').textContent = sw.length + ' active' + (presence ? ', ' + online + ' online' : '');
       var list = document.getElementById('stewardList');
       if (!sw.length) { list.innerHTML = '<div class="placeholder">No stewards yet.</div>'; return; }
       list.innerHTML = sw.map(function (s) {
         return '<div class="li"><span class="nm">' + esc(s.name) + '</span>' +
           '<span class="meta"><a href="https://www.torn.com/profiles.php?XID=' + s.tornId + '" target="_blank" rel="noopener">#' + s.tornId + '</a></span>' +
-          '<span class="sp"></span><button class="btn-x" data-id="' + s.tornId + '">&times;</button></div>';
+          '<span class="sp"></span>' + presenceLabel(s.tornId) + '<button class="btn-x" data-id="' + s.tornId + '">&times;</button></div>';
       }).join('');
       list.querySelectorAll('.btn-x').forEach(function (b) {
         b.onclick = function () {
