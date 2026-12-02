@@ -25,6 +25,7 @@ export async function onRequest(context) {
     // public reads
     if (route === '/state' && method === 'GET') return getState(env, url);
     if (route === '/table' && method === 'GET') return getTable(env, url);
+    if (route === '/practice' && method === 'GET') return getPractice(env, url);
     if (route === '/availability' && method === 'GET') {
       const v = await requireRole(request, env, url, 'admin');
       if (!v) return json({ error: 'Admin only' }, 403);
@@ -44,6 +45,7 @@ export async function onRequest(context) {
     if (route === '/result' && method === 'POST') return reportResult(request, env);
     if (route === '/knockout' && method === 'POST') return reportKnockout(request, env);
     if (route === '/table/finish' && method === 'POST') return finishTable(request, env);
+    if (route === '/practice' && method === 'POST') return savePractice(request, env);
     if (route === '/steward/availability' && method === 'POST') return setStewardAvailability(request, env);
     if (route === '/steward/assign' && method === 'POST') return assignSteward(request, env);
 
@@ -366,6 +368,40 @@ async function getTable(env, url) {
     ev.shares.push({ by: k.by, amount: Number(k.amount) || 0 });
   });
   return json({ table: { ...t, bountiesLive: !!t.bountiesLive }, seats, places, knockouts, complete });
+}
+
+/* ============================ practice replays ============================ */
+// A steward's practice table result, saved under a short code so its replay
+// link is systoned.cc/mystery-bounty/p-<5 chars>. Made-up players and amounts only.
+const PRACTICE_SQL = `CREATE TABLE IF NOT EXISTS practice_replays (
+  code TEXT PRIMARY KEY, data TEXT NOT NULL, created_by INTEGER, created_at INTEGER NOT NULL)`;
+const CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
+async function savePractice(request, env) {
+  const v = await requireRole(request, env, null, 'steward');
+  if (!v) return json({ error: 'Stewards only' }, 403);
+  const body = await request.json().catch(() => ({}));
+  const d = body.data;
+  if (!d || !Array.isArray(d.players) || !Array.isArray(d.events) || !Array.isArray(d.places)) return json({ error: 'Missing practice result' }, 400);
+  const data = JSON.stringify({ label: d.label, players: d.players, events: d.events, places: d.places });
+  if (data.length > 4000) return json({ error: 'Practice result is too large' }, 400);
+  await env.MB.prepare(PRACTICE_SQL).run();
+  for (let tries = 0; tries < 5; tries++) {
+    const rnd = crypto.getRandomValues(new Uint8Array(5));
+    const code = 'p-' + Array.from(rnd, b => CODE_CHARS[b % CODE_CHARS.length]).join('');
+    const r = await env.MB.prepare(
+      `INSERT OR IGNORE INTO practice_replays (code, data, created_by, created_at) VALUES (?1, ?2, ?3, ?4)`)
+      .bind(code, data, v.id, Date.now()).run();
+    if (r.meta && r.meta.changes) return json({ code });
+  }
+  return json({ error: 'Could not make a link. Try again.' }, 500);
+}
+async function getPractice(env, url) {
+  const code = String(url.searchParams.get('code') || '').toLowerCase();
+  if (!/^p-[a-z0-9]{5}$/.test(code)) return json({ error: 'No such practice replay' }, 404);
+  await env.MB.prepare(PRACTICE_SQL).run();
+  const row = await env.MB.prepare(`SELECT data FROM practice_replays WHERE code = ?1`).bind(code).first();
+  if (!row) return json({ error: 'No such practice replay' }, 404);
+  return json({ data: JSON.parse(row.data) });
 }
 
 /* ============================ admin: players ============================ */

@@ -166,6 +166,14 @@ CREATE TABLE IF NOT EXISTS availability (
   PRIMARY KEY (torn_id, phase, slot_id)
 );
 
+-- ---------- practice replays (steward practice results, short link codes) ----------
+CREATE TABLE IF NOT EXISTS practice_replays (
+  code       TEXT PRIMARY KEY,                   -- 'p-k7m2q': systoned.cc/mystery-bounty/p-k7m2q
+  data       TEXT NOT NULL,                      -- JSON: label, players, events, places
+  created_by INTEGER,
+  created_at INTEGER NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_seats_table    ON table_seats(table_id);
 CREATE INDEX IF NOT EXISTS idx_seats_player   ON table_seats(torn_id);
 CREATE INDEX IF NOT EXISTS idx_env_table      ON envelopes(table_id);

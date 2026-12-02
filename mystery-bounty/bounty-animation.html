@@ -656,31 +656,46 @@
       if (EVENTS.length) setTimeout(startAuto, 700);  // auto-play on load
     }
 
-    // If a ?table=<id> is present, load that table's real seats + knockouts.
-    var tableId = new URLSearchParams(location.search).get('table');
+    // Short link /mystery-bounty/<code>: a table id (day1-t3, final) or a saved
+    // practice replay (p-k7m2q). The older ?table=<id> address still works.
+    var pathCode = (location.pathname.match(/\/mystery-bounty\/([a-z0-9-]+)\/?$/i) || [])[1] || '';
+    if (/^bounty-animation$/i.test(pathCode)) pathCode = '';
+    var practiceCode = /^p-[a-z0-9]{5}$/i.test(pathCode) ? pathCode.toLowerCase() : '';
+    var tableId = new URLSearchParams(location.search).get('table') || (practiceCode ? '' : pathCode.toLowerCase());
     // opened full page from a shared link (not inside the public page's modal): offer the way to the board
     if (window.self === window.top) document.getElementById('boardLink').hidden = false;
-    // ?practice=<data>: a steward's practice table from the steward page. The
-    // seats, knockouts and sample amounts travel in the address; no server call.
+    // A steward's practice table from the steward page: saved on the server under
+    // a short code, or (older links) carried in the address as ?practice=<data>.
     var practice = new URLSearchParams(location.search).get('practice');
-    if (practice) {
-      try {
-        var pd = JSON.parse(decodeURIComponent(escape(atob(practice))));
-        var ptn = document.querySelector('.table-meta .tname');
-        ptn.textContent = 'Practice · ';
-        var psp = document.createElement('span'); psp.id = 'tableName'; psp.textContent = pd.label || 'Practice table';
-        ptn.appendChild(psp);
-        document.title = 'Mystery Bounty · practice bounty reveal';
-        PLAYERS = (pd.players || []).map(function (p) { return { id: Number(p.id), name: String(p.name).replace(/[<>&"]/g, "") }; });
-        EVENTS = (pd.events || []).map(function (e) {
-          return { out: Number(e.out), by: Number(e.by), amount: Number(e.amount) || 0,
-            shares: (e.shares || []).map(function (sh) { return { by: Number(sh.by), amount: Number(sh.amount) || 0 }; }) };
-        });
-        PLACES = (pd.places || []).map(function (p) { return { tornId: Number(p.tornId), place: Number(p.place), advancedTo: p.advancedTo || null }; });
-        IS_FINAL = false; ADVANCE_COUNT = 1;
-        var pbl = document.getElementById('boardLink'); if (pbl) pbl.hidden = true;
-        boot();
-      } catch (e) { notice('This practice link is broken. Make a new one on the steward page.'); }
+    function playPractice(pd) {
+      var ptn = document.querySelector('.table-meta .tname');
+      ptn.textContent = 'Practice · ';
+      var psp = document.createElement('span'); psp.id = 'tableName'; psp.textContent = pd.label || 'Practice table';
+      ptn.appendChild(psp);
+      document.title = 'Mystery Bounty · practice bounty reveal';
+      PLAYERS = (pd.players || []).map(function (p) { return { id: Number(p.id), name: String(p.name).replace(/[<>&"]/g, "") }; });
+      EVENTS = (pd.events || []).map(function (e) {
+        return { out: Number(e.out), by: Number(e.by), amount: Number(e.amount) || 0,
+          shares: (e.shares || []).map(function (sh) { return { by: Number(sh.by), amount: Number(sh.amount) || 0 }; }) };
+      });
+      PLACES = (pd.places || []).map(function (p) { return { tornId: Number(p.tornId), place: Number(p.place), advancedTo: p.advancedTo || null }; });
+      IS_FINAL = false; ADVANCE_COUNT = 1;
+      var pbl = document.getElementById('boardLink'); if (pbl) pbl.hidden = true;
+      boot();
+    }
+    if (practiceCode) {
+      document.getElementById('statusTag').textContent = 'Loading…';
+      fetch(API + '/practice?code=' + encodeURIComponent(practiceCode))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.data) { notice('This practice link is broken. Make a new one on the steward page.'); return; }
+          playPractice(d.data);
+        })
+        .catch(function () { notice('Could not load this practice table.'); });
+    } else if (practice) {
+      try { var pd = JSON.parse(decodeURIComponent(escape(atob(practice)))); }
+      catch (e) { pd = null; }
+      if (pd) playPractice(pd); else notice('This practice link is broken. Make a new one on the steward page.');
     } else if (tableId) {
       document.getElementById('statusTag').textContent = 'Loading…';
       fetch(API + '/table?id=' + encodeURIComponent(tableId))

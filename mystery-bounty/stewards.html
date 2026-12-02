@@ -959,7 +959,7 @@
 
     // full-page bounty reveal for one table; players open it from the steward's message
     function revealLink(tableId) {
-      return location.origin + '/mystery-bounty/bounty-animation.html?table=' + encodeURIComponent(tableId);
+      return location.origin + '/mystery-bounty/' + encodeURIComponent(tableId);
     }
     function copyText(text, btn) {
       var done = function () { var o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = o; }, 1400); };
@@ -1011,8 +1011,8 @@
     }
 
     /* ---------- practice tables ---------- */
-    // Made-up players. Nothing here is sent to the server: the result builds a
-    // practice reveal link that carries its own data in the address.
+    // Made-up players. Only the finished result goes to the server, which saves
+    // it under a short code for the practice reveal link (/mystery-bounty/p-xxxxx).
     var PRACTICE_B = [
       { tornId: 9900201, name: 'Maverick' }, { tornId: 9900202, name: 'Viper' },
       { tornId: 9900203, name: 'Duchess' }, { tornId: 9900204, name: 'Ghost' },
@@ -1109,8 +1109,12 @@
         players: PRACTICE_B.map(function (p) { return { id: p.tornId, name: p.name }; }),
         events: events, places: places
       };
-      var link = location.origin + '/mystery-bounty/bounty-animation.html?practice=' +
-        encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))));
+      apiPost('/practice', { data: data })
+        .then(function (d) { showPracticeDone(places, location.origin + '/mystery-bounty/' + d.code); })
+        .catch(function (e) { toastErr(e.message); });
+    }
+
+    function showPracticeDone(places, link) {
       var placed = places.slice().sort(function (x, y) { return (x.place || 99) - (y.place || 99); });
       document.getElementById('prGrid').hidden = true;
       document.getElementById('prDone').innerHTML =
