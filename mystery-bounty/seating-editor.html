@@ -78,7 +78,7 @@
       <button class="btn gold sm" id="btnCommit">Commit seating</button>
     </div>
     <h1 id="title">Seating editor</h1>
-    <div class="sub" id="subtitle">Drag players between tables. Each player shows the times they picked; a red pill is sitting at a time they did not pick.</div>
+    <div class="sub" id="subtitle">Drag players between tables. Red means a player didn’t pick that time.</div>
     <div id="advisory"></div>
     <div id="main"></div>
   </div>
@@ -115,7 +115,7 @@
         .then(function (d) { build(d); render(); })
         .catch(function (e) {
           document.getElementById('main').innerHTML = '<div class="loginmsg">Could not load seating: ' + esc(e.message) +
-            '. Make sure you are signed in as an admin on <a href="admin.html">the admin page</a>.</div>';
+            '. Sign in on <a href="admin.html">the admin page</a>.</div>';
         });
     }
 

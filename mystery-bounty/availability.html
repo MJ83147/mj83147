@@ -150,8 +150,7 @@
 
     <div class="intro">
       <h1>When can you play?</h1>
-      <p>Tick every TCT hour you could sit at a table for this stage. The more you tick, the easier you are to seat.</p>
-      <p>Times are shown in <b>TCT</b> (Torn City Time, which is UTC) and in your own local time next to it.</p>
+      <p>Tick every hour you can play. More hours make you easier to seat. Times are TCT, with your local time next to each.</p>
     </div>
 
     <div class="stageline" id="stageLine">Loading stage&hellip;</div>
@@ -172,7 +171,7 @@
       <div class="body" style="padding-top:16px">
         <div class="row" style="justify-content:space-between">
           <div class="label" id="stageLabel">Pick your available hours</div>
-          <button class="qbtn" id="anytime">Anytime (select all)</button>
+          <button class="qbtn" id="anytime">Anytime</button>
         </div>
 
         <div class="row" style="margin-top:14px; justify-content:space-between">
@@ -181,7 +180,7 @@
         </div>
 
         <div class="slots" id="slots"></div>
-        <div class="unsaved" id="unsaved">You have changes that are not saved yet. Paste your key below and press Submit availability to save them.</div>
+        <div class="unsaved" id="unsaved">Unsaved changes. Submit to save them.</div>
       </div>
     </div>
 
@@ -190,7 +189,7 @@
         <div class="label" style="margin-bottom:6px">Confirm who you are</div>
         <div class="keyrow">
           <input class="inp" id="key" type="password" placeholder="Paste your Torn API key" autocomplete="off" spellcheck="false">
-          <div class="hint">Used once to confirm your Torn identity, then discarded. It is never stored. A Public API key is all you need.</div>
+          <div class="hint">A Public key is enough. Checked once, never stored.</div>
         </div>
         <button class="submit" id="submit">Submit availability</button>
         <button class="submit alt" id="showMine">Show my saved availability</button>
@@ -310,10 +309,9 @@
       var when = tctDayString(settings[phase + '_at']);
       var el = document.getElementById('stageLine');
       if (closed) {
-        if (el) el.innerHTML = 'Availability is currently closed.<span class="sub">Check back when the organisers open the next poll.</span>';
+        if (el) el.innerHTML = 'Availability is closed until the next poll opens.';
       } else if (el) {
-        el.innerHTML = 'The ' + name.replace(/^the /, '') + ' will be held on ' + (when || 'a date to be confirmed') +
-          '<span class="sub">Tick every hour you could sit at a table for this stage.</span>';
+        el.innerHTML = 'The ' + name.replace(/^the /, '') + ' will be held on ' + (when || 'a date to be confirmed');
       }
       var lbl = document.getElementById('stageLabel');
       if (lbl) lbl.textContent = 'Your availability for ' + name;
@@ -346,7 +344,7 @@
       forget.style.display = mine ? '' : 'none';
       showBtn.textContent = mine ? 'Refresh my saved availability' : 'Show my saved availability';
       if (!mine) {
-        msg.textContent = 'To see the hours you have saved, paste your Torn API key below and press "Show my saved availability".';
+        msg.textContent = 'Paste your key below to see your saved hours.';
         return;
       }
       var known = mine.slots.map(slotById).filter(Boolean);
@@ -361,8 +359,7 @@
       }).join('');
       if (mine.submittedAt) {
         var d = new Date(mine.submittedAt * 1000);
-        sub.textContent = 'Last saved ' + tctDateString(mine.submittedAt) + ' (' + d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + ' your time). ' +
-          'These hours are ticked in the grid below. Change the ticks and submit again to replace them.';
+        sub.textContent = 'Last saved ' + tctDateString(mine.submittedAt) + ' (' + d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + ' your time).';
       }
     }
 
@@ -435,7 +432,7 @@
       var key = document.getElementById('key').value.trim();
       var slotIds = Object.keys(selected);
       if (!key) { toast('Paste your Torn API key first.', 'error'); return; }
-      if (!slotIds.length) { toast('Select at least one time slot (or hit Anytime).', 'error'); return; }
+      if (!slotIds.length) { toast('Pick at least one hour.', 'error'); return; }
       btn.disabled = true; btn.textContent = 'Submitting...';
       fetch(API + '/availability/submit', {
         method: 'POST',
@@ -445,7 +442,7 @@
         if (d.error) { toast(d.error, 'error'); return; }
         var c = document.getElementById('confirm');
         c.textContent = 'Saved ' + (d.saved || slotIds.length) + ' slot(s) for ' +
-          (STAGE_NAMES[phase] || 'this stage') + '. Thanks! You can resubmit any time to change it.';
+          (STAGE_NAMES[phase] || 'this stage') + '.';
         c.classList.add('show');
         if (d.slots) applyMine(d);
         toast('Availability saved.', 'success');

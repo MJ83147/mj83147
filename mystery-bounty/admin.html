@@ -205,7 +205,7 @@
   <div class="login" id="login">
     <div class="logincard">
       <a class="brand" href="index.html">Mystery <span class="suit">&spades;</span> Bounty <span class="adm">// ADMIN</span></a>
-      <p>Sign in with your Torn API key. The key is used once to verify who you are and is never stored.</p>
+      <p>Your Torn API key is checked once and never stored.</p>
       <input type="text" id="keyInput" placeholder="Torn API key" autocomplete="off" spellcheck="false">
       <button class="btn gold" id="loginBtn" style="width:100%">Sign in</button>
       <div class="loginerr" id="loginErr"></div>
@@ -528,7 +528,7 @@
         fT.length ? seatedPlayers(fT) : 'up to ' + finalSeats, fMoney);
       document.getElementById('stagePools').innerHTML = html;
       document.getElementById('poolNote').textContent = 'Projected tables use the ' + n + ' registered players and ' + (p.rebuys || 0) +
-        ' paid rebuys with the table settings; Day 2 assumes one winner from each Day 1 and Rebuy table. Once a stage is seated it shows its real tables and its envelope money is fixed; money added later goes to the stages after it. Updates every 15 seconds.';
+        ' paid rebuys. Seated stages show real tables and fixed envelope money; money added later goes to later stages.';
     }
     setInterval(function () {
       if (document.hidden || !state || document.getElementById('app').classList.contains('hidden')) return;
@@ -794,8 +794,8 @@
     function methodOf(k) { return (state.settings || {})[k + '_method'] || 'availability'; }
     var METHOD_OPTS = [['availability', 'By availability'], ['fcfs', 'First come, first served']];
     var METHOD_HINT = {
-      availability: 'Assigns players automatically to their chosen or closest time slot.',
-      fcfs: 'Players pick their own table and time when selection opens.'
+      availability: 'Seats players at their picked or nearest hour.',
+      fcfs: 'Players pick their own table when selection opens.'
     };
 
     function renderStageBody(st) {

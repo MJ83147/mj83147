@@ -278,7 +278,7 @@
   <div class="login" id="login">
     <div class="logincard">
       <a class="brand" href="index.html">Mystery <span class="suit">&spades;</span> Bounty<small>Steward Console</small></a>
-      <p>Enter your Torn API key to sign in. Only stewards and admins can access this console. Your key is sent once to verify you and is never stored.</p>
+      <p>Stewards and admins only. Your Torn API key is checked once and never stored.</p>
       <input class="input" id="loginKey" type="password" placeholder="Torn API key" autocomplete="off">
       <button class="btn" id="loginBtn" style="width:100%">Sign in</button>
       <div class="loginerr" id="loginErr"></div>
@@ -305,26 +305,25 @@
           <button class="x" id="howtoClose" aria-label="Close">&times;</button>
         </div>
         <div class="modalbd">
-          <p>You host Mystery Bounty tables in Torn and enter the results here. The public board shows what you enter.</p>
-
           <h3>Before play</h3>
           <ul>
-            <li><b>Set your availability.</b> In the <b>My availability</b> tab, tap the hours (TCT) you can host. Admins assign tables from these.</li>
-            <li><b>Set up your table in Torn.</b> In the poker tournament settings, paste the table name from <b>Copy table name</b> so players find it. Type the start time as year-month-day and 24-hour TCT, for example 2026-12-12 18:00. Set max players to the table size, then paste the IDs from <b>Copy Torn IDs</b>.</li>
+            <li><b>Set your hours</b> in <b>My availability</b>. Admins assign tables from them.</li>
+            <li><b>Set up the table in Torn</b> with <b>Copy table name</b> and <b>Copy Torn IDs</b>. Start time is 24-hour TCT, like 2026-12-12 18:00.</li>
           </ul>
 
           <h3>During play</h3>
           <ul>
-            <li><b>Record each knockout as it happens:</b> who went out, and who knocked them out.</li>
-            <li><b>Message players</b> from the <b>Sample messages</b> tab, for example to tell a player they advanced, where to send rebuy money, or that you paid them.</li>
+            <li><b>Record knockouts</b> as they happen.</li>
+            <li><b>Sample messages</b> has ready-made messages for players.</li>
           </ul>
 
           <h3>Entering a result</h3>
           <ul>
             <li><b>Rebuy:</b> Tap the winner, then <b>Submit winner</b>.</li>
-            <li><b>Day 1, Day 2, Final:</b> For each player, set who knocked them out. Leave only the winner blank. Then <b>Submit result</b>.
-              <span class="d">Positions fill from last place up, in the order you mark players out. To change a position, type over it; the page keeps what you type.</span>
-              <span class="d"><b>Split knockout:</b> if two players knock out the same player, set "knocked out by" to one of them and pick the other in "split with". They share the envelope and both get the knockout.</span>
+            <li><b>Day 1, Day 2, Final:</b> Set who knocked out each player, leave the winner blank, then <b>Submit result</b>.
+              <span class="d">Positions fill in from last place. You can type over them.</span>
+              <span class="d"><b>Split knockout:</b> pick one player, then <b>Split this knockout</b> and pick the other. They share the envelope.</span>
+              <span class="d">No-show: choose <b>Did not play</b>.</span>
             </li>
             <li><b>Money Table:</b> Set the finishing order, then <b>Submit order</b>.</li>
           </ul>
@@ -369,7 +368,7 @@
 
         <!-- availability -->
         <div class="sidepane" id="availPane" hidden>
-          <div class="panehd"><span class="sub" style="margin:0">Hourly slots in Torn City Time (TCT), your local time under each. Tap to toggle; changes save by themselves.</span><span class="count" id="availSaved"></span></div>
+          <div class="panehd"><span class="sub" style="margin:0">TCT hours, local time under each. Changes save automatically.</span><span class="count" id="availSaved"></span></div>
           <div class="avrow" id="availAdminRow" style="display:none">
             <label class="fld" style="margin:0">Editing availability for</label>
             <select class="input" id="availSteward" style="width:auto; min-width:160px"></select>
@@ -379,7 +378,7 @@
 
         <!-- sample messages -->
         <div class="sidepane" id="msgPane" hidden>
-          <div class="sub">Copy a message and send it to the player in Torn. Tap a message to see all of it.</div>
+          <div class="sub">Tap a message to expand it.</div>
           <div id="messages"></div>
         </div>
       </aside>
@@ -668,7 +667,7 @@
         if (t.bountiesLive) {
           var rl = revealLink(t.id);
           h += '<div class="tsec"><h4>Bounty reveal link</h4>' +
-            '<div class="ts" style="margin-bottom:8px">Send this link to the players on this table. It plays the bounty reveal full screen, on phones too.</div>' +
+            '<div class="ts" style="margin-bottom:8px">Send this to the players on this table.</div>' +
             '<input class="input reveal-url" readonly value="' + esc(rl) + '" style="width:100%">' +
             '<div class="rowbtns"><button class="btn sm copylink" data-link="' + esc(rl) + '">Copy link</button>' +
             '<a class="btn ghost sm" href="' + esc(rl) + '" target="_blank" rel="noopener">Open</a></div></div>';
@@ -950,10 +949,10 @@
           onPractice(entries);
           return;
         }
-        if (!window.confirm('Submit the result for this table? This records the finishing order and every knockout.')) return;
+        if (!window.confirm('Submit this result?')) return;
         submit.disabled = true; submit.textContent = 'Submitting…';
         apiPost('/table/finish', { tableId: tableId, entries: entries })
-          .then(function () { toast('Table finished. Copy the <b>bounty reveal link</b> on this table and send it to the players.', 'win', 6000); load(); })
+          .then(function () { toast('Table finished. Send the players the <b>bounty reveal link</b>.', 'win', 6000); load(); })
           .catch(function (e) { submit.disabled = false; submit.textContent = 'Submit result'; toastErr(e.message); });
       });
     }
@@ -1043,12 +1042,12 @@
           '<span class="k">Players</span><span class="prids">' + PRACTICE_A.map(function (p) { return '<span>' + esc(p.name) + ' <span class="muted">#' + p.tornId + '</span></span>'; }).join('') + '</span>' +
         '</div>' +
         '<div class="rowbtns"><button class="btn ghost sm" id="prCopyName">Copy table name</button><button class="btn ghost sm" id="prCopy">Copy Torn IDs</button></div></div>' +
-        '<div class="tsec"><p class="prstep">Fill in the four Torn settings below with the details above. On a real table you do this in the Torn poker tournament settings. These boxes stand in for Torn, so do not put the practice details into Torn.</p>' +
+        '<div class="tsec"><p class="prstep">Fill these in as you would on Torn. Don’t create this table on Torn.</p>' +
         '<div class="prtorn">' +
-          '<label><span><b>1. Table name.</b> Click <b>Copy table name</b> and paste it here.</span><input class="input" id="prName" autocomplete="off"><span class="prok" id="prNameOk"></span></label>' +
-          '<label><span><b>2. Start time.</b> Year-month-day, then the time in 24-hour TCT.</span><input class="input" id="prStart" placeholder="YYYY-MM-DD HH:MM" autocomplete="off"><span class="prok" id="prStartOk"></span></label>' +
-          '<label><span><b>3. Max players.</b> The table size.</span><input class="input" id="prMax" type="number" min="2" max="9" inputmode="numeric"><span class="prok" id="prMaxOk"></span></label>' +
-          '<label><span><b>4. Player IDs.</b> Click <b>Copy Torn IDs</b> and paste them here, so only these players can join.</span><input class="input" id="prPaste" autocomplete="off"><span class="prok" id="prPasteOk"></span></label>' +
+          '<label><span><b>Table name</b></span><input class="input" id="prName" autocomplete="off"><span class="prok" id="prNameOk"></span></label>' +
+          '<label><span><b>Start time</b> (TCT)</span><input class="input" id="prStart" placeholder="YYYY-MM-DD HH:MM" autocomplete="off"><span class="prok" id="prStartOk"></span></label>' +
+          '<label><span><b>Max players</b></span><input class="input" id="prMax" type="number" min="2" max="9" inputmode="numeric"><span class="prok" id="prMaxOk"></span></label>' +
+          '<label><span><b>Player IDs</b></span><input class="input" id="prPaste" autocomplete="off"><span class="prok" id="prPasteOk"></span></label>' +
         '</div>' +
         '<div class="prok" id="prAllOk"></div></div>' +
         '</div>';
@@ -1065,7 +1064,7 @@
       document.getElementById('prCopyName').addEventListener('click', function () { copyText(su.name, this); });
       // each check returns '' when the box is empty, true when right, or the hint to show
       var checks = {
-        prName: function (v) { return !v.trim() ? '' : (v.trim() === su.name ? true : 'Not the table name. Click Copy table name and paste again.'); },
+        prName: function (v) { return !v.trim() ? '' : (v.trim() === su.name ? true : 'Doesn’t match the table name.'); },
         prStart: function (v) {
           v = v.trim().replace(/\s+/g, ' ');
           if (!v) return '';
@@ -1074,7 +1073,7 @@
           return 'Right format, wrong time. This table starts ' + su.start + ' TCT.';
         },
         prMax: function (v) { return !v.trim() ? '' : (Number(v) === su.max ? true : 'This is a ' + su.max + '-max table.'); },
-        prPaste: function (v) { v = v.replace(/\s+/g, ''); return !v ? '' : (v === idsText ? true : 'These do not match the ' + PRACTICE_A.length + ' IDs. Click Copy Torn IDs and paste again.'); }
+        prPaste: function (v) { v = v.replace(/\s+/g, ''); return !v ? '' : (v === idsText ? true : 'Doesn’t match the ' + PRACTICE_A.length + ' IDs.'); }
       };
       function checkSetup() {
         var all = true;
@@ -1087,7 +1086,7 @@
         });
         var allOk = document.getElementById('prAllOk');
         allOk.className = 'prok' + (all ? ' ok' : '');
-        allOk.textContent = all ? '✓ All four settings match. On a real table, that is the setup done.' : '';
+        allOk.textContent = all ? '✓ All correct.' : '';
       }
       Object.keys(checks).forEach(function (id) { document.getElementById(id).addEventListener('input', checkSetup); });
       wireGrid(document.querySelector('#prGrid .grid-sec'), practiceFinished);
@@ -1115,21 +1114,21 @@
       var placed = places.slice().sort(function (x, y) { return (x.place || 99) - (y.place || 99); });
       document.getElementById('prGrid').hidden = true;
       document.getElementById('prDone').innerHTML =
-        '<div class="tsec"><h4>Recorded result (practice)</h4><div class="placedlist">' +
+        '<div class="tsec"><h4>Your result</h4><div class="placedlist">' +
         placed.map(function (pl) {
           return '<div class="placedrow p' + pl.place + '"><span class="pl">' + (pl.place ? ordinal(pl.place) : '') + '</span><span>' + esc(nameOf(pl.tornId)) +
             (pl.advancedTo ? ' <span class="muted">→ Day 2</span>' : '') + '</span></div>';
         }).join('') + '</div></div>' +
         '<div class="tsec"><h4>Bounty reveal link</h4>' +
-        '<div class="ts" style="margin-bottom:8px">On a real table you send this link to the players. Open it to watch the envelopes from your practice game. The amounts are samples.</div>' +
+        '<div class="ts" style="margin-bottom:8px">The amounts are made up.</div>' +
         '<input class="input reveal-url" readonly value="' + esc(link) + '">' +
         '<div class="rowbtns"><button class="btn sm" id="prLinkCopy">Copy link</button>' +
         '<a class="btn ghost sm" href="' + esc(link) + '" target="_blank" rel="noopener">Open</a>' +
-        '<button class="btn ghost sm" id="prAgain">Try again</button></div></div>';
+        '<button class="btn ghost sm" id="prAgain">Start again</button></div></div>';
       document.querySelector('#prDone .reveal-url').addEventListener('focus', function () { this.select(); });
       document.getElementById('prLinkCopy').addEventListener('click', function () { copyText(link, this); });
       document.getElementById('prAgain').addEventListener('click', renderPractice);
-      toast('Practice table finished. Copy or open the <b>bounty reveal link</b> under it.', 'win', 5000);
+      toast('Done.', 'win', 5000);
     }
 
     function applyPracticeView() {
@@ -1144,7 +1143,7 @@
     });
     document.getElementById('practiceHide').addEventListener('click', function () {
       localStorage.setItem(PR_KEY, 'hidden'); applyPracticeView();
-      toast('Practice tables hidden. Click <b>Practice tables</b> at the top to bring them back.');
+      toast('Practice tables hidden.');
     });
     document.getElementById('practiceShow').addEventListener('click', function () {
       localStorage.setItem(PR_KEY, ''); applyPracticeView();

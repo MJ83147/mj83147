@@ -567,21 +567,19 @@
       for (var di = 1; di <= toMoney; di++) drops.push(ordinal(adv + di));
       var dropSentence = toMoney > 0 ? (' ' + drops.join(' and ') + (toMoney === 1 ? ' goes' : ' go') + ' to the Money Table.') : '';
       openModal('<h3>How a bounty tournament works</h3>' +
-        '<p>It is a knockout poker tournament with a twist. On top of the normal prize money, you win a cash <b>bounty</b> for every player you knock out on Day 1, Day 2 and the Final Table.</p>' +
+        '<p>Knockout poker. On top of the prize money, you win a cash <b>bounty</b> for every player you knock out on Day 1, Day 2 and the Final Table.</p>' +
         '<h4>Your buy-in splits two ways</h4>' +
-        '<p>When you pay the ' + buyin + ' buy-in, part of it builds the <b>main prize pool</b> (paid to the top finishers) and the rest goes into the <b>bounty pool</b>. The bounty pool is split into mystery bounty envelopes: random amounts of money you win when you knock someone out. The envelopes are shared out ' + envelopeSplit(s) + '. The Rebuy and Money tables have no bounties.</p>' +
+        '<p>Part of the ' + buyin + ' buy-in goes to the <b>main prize pool</b> for the top finishers. The rest goes to the <b>bounty pool</b>, split into envelopes of random amounts: ' + envelopeSplit(s) + '. The Rebuy and Money tables have no bounties.</p>' +
         '<h4>The stages</h4>' +
         '<ul>' +
-        '<li><b>Day 1:</b> Bounties are live, so you win an envelope for every player you knock out. First place advances to Day 2. Everyone else is eligible for a rebuy.</li>' +
-        '<li><b>Rebuy:</b> If you are knocked out on Day 1, you can join a rebuy table for ' + rebuy + ' for a chance to advance to Day 2. The winner advances. No bounties.</li>' +
-        '<li><b>Day 2:</b> Bounties are live. The top ' + adv + ' at each table advance to the Final Table, and you win a bounty prize for every player you knock out.' + dropSentence + '</li>' +
-        '<li><b>Final Table:</b> The top three from each Day 2 table, bounties live. Every Final Table player finishes in a paid place, 1st through 9th.</li>' +
-        '<li><b>Money Table:</b> No bounties. 1st, 2nd and 3rd here take 10th, 11th and 12th in the prize pool.</li>' +
+        '<li><b>Day 1:</b> Bounties live. The winner goes to Day 2; everyone else can rebuy.</li>' +
+        '<li><b>Rebuy:</b> ' + rebuy + '. The winner goes to Day 2. No bounties.</li>' +
+        '<li><b>Day 2:</b> Bounties live. The top ' + adv + ' at each table go to the Final Table.' + dropSentence + '</li>' +
+        '<li><b>Final Table:</b> Bounties live. Every player here is paid, 1st to 9th.</li>' +
+        '<li><b>Money Table:</b> No bounties. 1st to 3rd here take 10th to 12th in the prize pool.</li>' +
         '</ul>' +
         '<h4>The mystery bounty</h4>' +
-        '<p>On Day 1, Day 2 and the Final Table, every player you knock out wins you a sealed envelope. Each envelope holds a hidden cash amount that you only see when it is opened, and some are bigger than others. The more players you knock out, the more envelopes you collect, on top of any prize-pool money you finish for.</p>' +
-        '<h4>Two ways to win money</h4>' +
-        '<p>1) Finish high enough to be paid from the main prize pool. 2) Win bounty envelopes by knocking players out. The envelope cash is yours to keep even if you do not finish in the paid places.</p>');
+        '<p>Each knockout wins a sealed envelope with a hidden amount. You keep envelope cash even if you finish outside the paid places.</p>');
     };
     document.getElementById('navRules').onclick = function () {
       var s = state.settings || {};
@@ -594,20 +592,20 @@
         '<h4>Buy-in and rebuy</h4><p>Entry is ' + money(num(s, 'entry_total', 50e6)) + '. If you are knocked out on Day 1 you can rebuy once for ' + money(num(s, 'rebuy_total', 75e6)) + '. After that, you are out.</p>' +
         '<h4>Advancing</h4>' +
         '<ul>' +
-        '<li><b>Day 1:</b> ' + num(s, 'day1_table_min', 4) + ' to ' + num(s, 'day1_table_max', 6) + ' players per table. Bounties live. The table winner advances to Day 2; everyone else is out (or takes a rebuy).</li>' +
+        '<li><b>Day 1:</b> ' + num(s, 'day1_table_min', 4) + ' to ' + num(s, 'day1_table_max', 6) + ' players per table. Bounties live. The winner goes to Day 2; everyone else is out or rebuys.</li>' +
         '<li><b>Rebuy:</b> Small qualifier tables, winner-takes-the-seat, no bounties.</li>' +
         '<li><b>Day 2:</b> Bounties are live. The top ' + adv + ' at each table advance to the Final Table; ' + dropClause + 'the rest are out.</li>' +
         '<li><b>Final Table:</b> Bounties live, plays to one champion.</li>' +
         '</ul>' +
-        '<h4>Bounties</h4><p>On Day 1, Day 2 and the Final Table, knocking a player out wins you a sealed mystery envelope. The bounty pool is shared out ' + envelopeSplit(s) + '; the Rebuy and Money tables have no bounties. Envelope cash is yours to keep regardless of where you finish. If two players knock out the same player with equal hands, they split that envelope equally.</p>' +
+        '<h4>Bounties</h4><p>On Day 1, Day 2 and the Final Table, knocking a player out wins you a sealed mystery envelope. The bounty pool is shared out ' + envelopeSplit(s) + '; the Rebuy and Money tables have no bounties. You keep envelope cash wherever you finish. Two players who knock out the same player with equal hands split the envelope.</p>' +
         '<h4>Prize money</h4><p>The main prize pool is paid to the top finishers (see the payout structure). Bounty envelopes are won separately, on top.</p>' +
-        '<h4>Conduct</h4><p>Turn up on time for your table and follow the stewards running it. If you miss your table you may lose your place.</p>');
+        '<h4>Conduct</h4><p>Be on time and follow your steward. If you miss your table, you may lose your place.</p>');
     };
     document.getElementById('navEnter').onclick = function () {
       var s = state.settings;
       openModal('<h3>How to enter</h3>' +
         '<p>Buy-in: <b>' + money(num(s, 'entry_total', 50e6)) + '</b>, sent to <b>' + esc(s.pay_to || 'the organiser') + '</b> with the message "Mystery Bounty".</p>' +
-        '<p>Once registered you will appear in the player list and can search your status here.</p>');
+        '<p>Once registered, you’ll appear in the player list.</p>');
     };
     document.getElementById('payoutLink').onclick = function () {
       var pay; try { pay = JSON.parse(state.settings.payout_structure || '[]'); } catch (e) { pay = []; }
