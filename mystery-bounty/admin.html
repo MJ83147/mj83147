@@ -122,6 +122,8 @@
     .pool.main .v { color: var(--text); }
     .pool .s { font-size: 11px; color: var(--dim); margin-top: 2px; }
     .pools.three { grid-template-columns: repeat(3, 1fr); }
+    .pools.two { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 560px) { .pools.two { grid-template-columns: 1fr; } }
     @media (max-width: 680px) { .pools.three { grid-template-columns: 1fr; } }
     .stagepools { margin-top: 10px; }
     .pool .rows { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
@@ -253,14 +255,11 @@
     <div class="panel closed" id="p-scenario">
       <h2 onclick="togglePanel('p-scenario')">Try a scenario <span class="chev">&#9662;</span></h2>
       <div class="body">
-        <div class="blurb" style="margin-top:0">Change the numbers to see how many players reach Day 2 and the Final. This does not change the event.</div>
+        <div class="blurb" style="margin-top:0">Change the number of players to see how Day 2 fills up. This does not change the event.</div>
         <div class="sgrid">
-          <div class="sfield"><label class="fl">Players</label><input type="number" min="0" id="scPlayers"></div>
-          <div class="sfield"><label class="fl">Rebuys</label><input type="number" min="0" id="scRebuys"></div>
-          <div class="sfield"><label class="fl">Go through from each Day 1 table</label><input type="number" min="1" id="scD1Adv" value="1"></div>
+          <div class="sfield"><label class="fl">Number of participants</label><input type="number" min="0" id="scPlayers"></div>
         </div>
-        <div class="pools" id="scOut" style="margin-top:12px"></div>
-        <div class="poolnote" id="scNote"></div>
+        <div class="pools two" id="scOut" style="margin-top:12px"></div>
       </div>
     </div>
 
@@ -547,44 +546,54 @@
       document.getElementById('poolNote').textContent = 'Projected tables use the ' + n + ' registered players and ' + (p.rebuys || 0) +
         ' paid rebuys. Seated stages show real tables and fixed envelope money; money added later goes to later stages.';
     }
-    // "Try a scenario": works out the player flow from Day 1 to the Final for
-    // what-if numbers, with the same table maths as the server. Saves nothing.
+    // "Try a scenario": Day 1 to Day 2 for a what-if number of players,
+    // going forward with the top 1 or top 2 of each Day 1 table. Saves nothing.
     var scenarioBuilt = false;
     function renderScenario() {
       var s = state.settings || {}, p = state.pool || {};
+      var input = document.getElementById('scPlayers');
       if (!scenarioBuilt) {
         scenarioBuilt = true;
-        document.getElementById('scPlayers').value = p.entries || 0;
-        document.getElementById('scRebuys').value = p.rebuys || 0;
-        ['scPlayers', 'scRebuys', 'scD1Adv'].forEach(function (id) { document.getElementById(id).addEventListener('input', renderScenario); });
+        input.value = p.entries || 0;
+        input.addEventListener('input', renderScenario);
       }
-      var whole = function (id, min) { var v = Math.floor(Number(document.getElementById(id).value)); return isFinite(v) && v >= min ? v : min; };
-      var n = whole('scPlayers', 0), rb = whole('scRebuys', 0), d1Adv = whole('scD1Adv', 1);
-      // players at each table when n players sit at c tables, e.g. 23 over 4 -> [6, 6, 6, 5]
-      var split = function (n, c) { var out = []; for (var i = 0; i < c; i++) out.push(Math.floor(n / c) + (i < n % c ? 1 : 0)); return out; };
-      var through = function (sizes, adv) { return sizes.reduce(function (a, x) { return a + Math.min(x, adv); }, 0); };
-      var d1C = tableCountFor(n, num(s, 'day1_table_min', 2), num(s, 'day1_table_max', 6)), d1S = split(n, d1C);
-      var d1Thru = through(d1S, d1Adv);
-      var rbC = tableCountFor(rb, num(s, 'rebuy_table_min', 2), num(s, 'rebuy_table_max', 3)), rbS = split(rb, rbC);
-      var rbThru = through(rbS, 1);
-      var d2N = d1Thru + rbThru, d2Want = num(s, 'day2_table_count', 3), d2Adv = num(s, 'day2_advance', 3);
-      var d2C = tableCountFor(d2N, num(s, 'day2_table_min', 2), num(s, 'day2_table_max', 9), d2Want), d2S = split(d2N, d2C);
-      var finN = through(d2S, d2Adv), seats = num(s, 'final_table_size', 9);
+      var n = Math.floor(Number(input.value));
+      if (!isFinite(n) || n < 0) n = 0;
+      var DAY2_SEATS = 27, DAY2_MIN = 18, RB_MIN = 2, RB_MAX = 9;
       var pl = function (x, word) { return x + ' ' + word + (x === 1 ? '' : 's'); };
-      var box = function (label, v, rows) {
-        return '<div class="pool main"><div class="l">' + label + '</div><div class="v">' + v + '</div><div class="rows">' +
-          rows.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div></div>';
+      var d1C = tableCountFor(n, num(s, 'day1_table_min', 2), num(s, 'day1_table_max', 6));
+      var d1S = d1C ? seatSplit(n, d1C).split(', ').map(Number) : [];
+      // Rebuy players spread over at most `seats` tables of 2 to 9; each table sends 1 to Day 2.
+      var rebuy = function (r, seats) {
+        var c = Math.max(0, Math.min(seats, Math.floor(r / RB_MIN)));
+        var seated = Math.min(r, c * RB_MAX), groups = {};
+        if (c) seatSplit(seated, c).split(', ').forEach(function (x) { groups[x] = (groups[x] || 0) + 1; });
+        var sizes = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; })
+          .map(function (x) { return groups[x] + ' x ' + pl(x, 'player'); }).join(', ');
+        return { tables: c, sizes: sizes || 'None', cannot: r - seated };
       };
-      var finTxt = finN === seats ? 'Fills all ' + seats + ' seats'
-        : finN > seats ? (finN - seats) + ' more than the ' + seats + ' seats' : (seats - finN) + ' of ' + seats + ' seats empty';
-      document.getElementById('scOut').innerHTML =
-        box('Day 1', pl(n, 'player'), [['Tables', d1C], ['Players per table', d1S.join(', ') || '-'], ['Go through per table', d1Adv], ['Go through', d1Thru]]) +
-        box('Rebuy', pl(rb, 'player'), [['Tables', rbC], ['Players per table', rbS.join(', ') || '-'], ['Go through per table', 1], ['Go through', rbThru]]) +
-        box('Day 2', pl(d2N, 'player'), [['Tables', d2C], ['Players per table', d2S.join(', ') || '-'], ['Go through per table', 'top ' + d2Adv], ['Go through', finN]]) +
-        box('Final table', pl(finN, 'player'), [['Seats', seats], ['Result', finTxt]]);
-      document.getElementById('scNote').textContent = d2C !== d2Want && d2N > 0
-        ? 'Day 2 needs ' + pl(d2C, 'table') + ', not ' + d2Want + ', to keep each table between ' + num(s, 'day2_table_min', 2) + ' and ' + num(s, 'day2_table_max', 9) + ' players. The Day 2 and Final numbers come from Settings.'
-        : 'The table sizes, Day 2 tables and Final seats come from Settings.';
+      var rows = function (list) {
+        return '<div class="rows">' + list.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div>';
+      };
+      var caseRows = function (r, fwd, seats) {
+        var t = rebuy(r, seats), out = [['Players who rebuy', r], ['Rebuy tables', t.tables ? t.sizes : 'None']];
+        if (t.cannot) out.push(['Cannot rebuy', t.cannot]);
+        out.push(['Day 2 players', fwd + t.tables]);
+        return rows(out);
+      };
+      var col = function (top) {
+        var fwd = d1S.reduce(function (a, x) { return a + Math.min(x, top); }, 0), ko = n - fwd;
+        var seats = Math.max(0, DAY2_SEATS - fwd);
+        var need = (DAY2_MIN - fwd) * 2;
+        var case1 = fwd >= DAY2_MIN ? rows([['Players who rebuy', 'No rebuys needed'], ['Day 2 players', fwd]])
+          : need > ko ? rows([['Players who rebuy', need], ['Result', 'Not enough knocked out players to reach ' + DAY2_MIN]])
+          : caseRows(need, fwd, seats);
+        return '<div class="pool main"><div class="l">Top ' + top + ' of each Day 1 table</div>' +
+          rows([['Go forward from Day 1', fwd], ['Knocked out', ko], ['Day 2 seats left', seats]]) +
+          '<div class="l" style="margin-top:14px">Fewest rebuys that still work</div>' + case1 +
+          '<div class="l" style="margin-top:14px">Everyone rebuys</div>' + caseRows(ko, fwd, seats) + '</div>';
+      };
+      document.getElementById('scOut').innerHTML = col(1) + col(2);
     }
     setInterval(function () {
       if (document.hidden || !state || document.getElementById('app').classList.contains('hidden')) return;
